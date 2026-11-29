@@ -1,0 +1,193 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-paper: #fbf9f5;
+  --bg-surface: #ffffff;
+  --ink-primary: #161b18;
+  --ink-muted: #525d56;
+  --accent-emerald: #0f3d2e;
+  --accent-emerald-hover: #16523e;
+  --accent-brass: #b47b2b;
+  --border-hairline: #e4dfd5;
+  --ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-bounce: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --dur-quick: 150ms;
+  --dur-standard: 280ms;
+  --dur-slow: 450ms;
+}
+
+@keyframes kg-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kg-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes kg-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes kg-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.kg-animate-enter {
+  animation: kg-enter var(--dur-slow) var(--ease-emphasized) both;
+}
+
+.kg-animate-pop {
+  animation: kg-pop var(--dur-standard) var(--ease-bounce) both;
+}
+
+.kg-animate-float {
+  animation: kg-float 3.2s ease-in-out infinite;
+}
+
+.kg-pulse-ring {
+  animation: kg-pulse-ring 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.kg-press {
+  transition: transform var(--dur-quick) var(--ease-bounce), box-shadow var(--dur-quick) ease-out;
+}
+
+.kg-press:active {
+  transform: scale(0.97);
+}
+
+html,
+body {
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-emerald);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ---------------------------------------------------------------------------
+   HyperFrames-inspired Motion Graphics (Aurora, Scan Gate, Blur-In, Wipe)
+   --------------------------------------------------------------------------- */
+@keyframes hf-aurora-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(18px, -12px, 0) scale(1.08);
+    opacity: 0.7;
+  }
+}
+
+@keyframes hf-scan-beam {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(400%);
+    opacity: 0;
+  }
+}
+
+@keyframes hf-blur-in {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes hf-wipe-in {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.4;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+.hf-aurora {
+  animation: hf-aurora-drift 9s ease-in-out infinite;
+}
+
+.hf-scan-beam {
+  animation: hf-scan-beam 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.hf-blur-in {
+  animation: hf-blur-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hf-wipe-in {
+  animation: hf-wipe-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-aurora,
+  .hf-scan-beam,
+  .hf-blur-in,
+  .hf-wipe-in {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,191 @@
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+export interface CheckerResponse<T = any> {
+  approved: boolean;
+  rejected_items: string[];
+  reason: string;
+  data: T;
+}
+
+export interface ApiCaseResponse<T = any> {
+  case_id: string;
+  result: CheckerResponse<T>;
+}
+
+export interface CaseSummary {
+  id: string;
+  title: string;
+  endpoint?: string;
+  acknowledged?: boolean;
+  acknowledged_at?: string | null;
+  server_timestamp?: string;
+}
+
+async function parseError(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = await res.json();
+    if (body?.detail) {
+      return typeof body.detail === "string"
+        ? body.detail
+        : JSON.stringify(body.detail);
+    }
+  } catch {}
+  return `${fallback}: ${res.status}`;
+}
+
+export async function getHealth(): Promise<{ status: string }> {
+  const res = await fetch(`${API_URL}/health`, { cache: "no-store" });
+  if (!res.ok) throw new Error(await parseError(res, "Health check failed"));
+  return res.json();
+}
+
+export async function getCases(): Promise<{ cases: CaseSummary[] }> {
+  const res = await fetch(`${API_URL}/cases`, { cache: "no-store" });
+  if (!res.ok) throw new Error(await parseError(res, "Failed to load cases"));
+  return res.json();
+}
+
+export async function getCase(caseId: string): Promise<any> {
+  const res = await fetch(`${API_URL}/cases/${encodeURIComponent(caseId)}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(await parseError(res, "Failed to load case"));
+  return res.json();
+}
+
+export async function ackCase(
+  caseId: string,
+  landlordNote?: string
+): Promise<{
+  case_id: string;
+  acknowledged: boolean;
+  acknowledged_at: string;
+  landlord_note?: string | null;
+}> {
+  const res = await fetch(
+    `${API_URL}/cases/${encodeURIComponent(caseId)}/ack`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(landlordNote ? { landlord_note: landlordNote } : {}),
+    }
+  );
+  if (!res.ok) throw new Error(await parseError(res, "Acknowledge failed"));
+  return res.json();
+}
+
+export async function postAgreement(body: {
+  agreement_text?: string;
+  image_base64?: string;
+}): Promise<ApiCaseResponse> {
+  const res = await fetch(`${API_URL}/agreement`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseError(res, "Agreement request failed"));
+  return res.json();
+}
+
+export async function streamAgreement(
+  body: { agreement_text?: string; image_base64?: string },
+  options: {
+    onStage?: (stage: string, message: string) => void;
+    signal?: AbortSignal;
+  } = {}
+): Promise<ApiCaseResponse> {
+  const res = await fetch(`${API_URL}/agreement/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: options.signal,
+  });
+  if (!res.ok) throw new Error(await parseError(res, "Agreement stream failed"));
+  if (!res.body) throw new Error("Streaming not supported by browser");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalResult: ApiCaseResponse | null = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    const chunks = buffer.split("\n\n");
+    buffer = chunks.pop() || "";
+
+    for (const chunk of chunks) {
+      let eventName = "message";
+      let dataLine = "";
+      for (const line of chunk.split("\n")) {
+        if (line.startsWith("event:")) eventName = line.slice(6).trim();
+        else if (line.startsWith("data:")) dataLine += line.slice(5).trim();
+      }
+      if (!dataLine) continue;
+      const parsed = JSON.parse(dataLine);
+
+      if (eventName === "stage") {
+        options.onStage?.(parsed.stage, parsed.message);
+      } else if (eventName === "result") {
+        finalResult = parsed as ApiCaseResponse;
+      } else if (eventName === "error") {
+        throw new Error(parsed.message || "Agreement analysis failed");
+      } else if (eventName === "cancelled") {
+        throw new DOMException("Request cancelled", "AbortError");
+      }
+    }
+  }
+
+  if (!finalResult) throw new Error("Stream ended without a result");
+  return finalResult;
+}
+
+export async function postInspect(body: {
+  room: string;
+  frames: string[];
+  narration?: string;
+}): Promise<ApiCaseResponse> {
+  const res = await fetch(`${API_URL}/inspect`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseError(res, "Inspect request failed"));
+  return res.json();
+}
+
+export async function postMoveout(body: {
+  move_in_record: any;
+  move_out_record: any;
+}): Promise<ApiCaseResponse> {
+  const res = await fetch(`${API_URL}/moveout`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseError(res, "Moveout request failed"));
+  return res.json();
+}
+
+export function saveCaseLocally(
+  caseId: string,
+  title: string,
+  payload: Record<string, any>
+) {
+  try {
+    const existingRaw = localStorage.getItem("kg_cases");
+    const existing: CaseSummary[] = existingRaw ? JSON.parse(existingRaw) : [];
+    const filtered = existing.filter((c) => c.id !== caseId);
+    localStorage.setItem(
+      "kg_cases",
+      JSON.stringify([{ id: caseId, title }, ...filtered])
+    );
+    localStorage.setItem(
+      `kg_case_${caseId}`,
+      JSON.stringify({ case_id: caseId, ...payload })
+    );
+  } catch {}
+}

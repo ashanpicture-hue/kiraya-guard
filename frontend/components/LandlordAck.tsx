@@ -1,0 +1,249 @@
+"use client";
+
+import React, { useState } from "react";
+import { useTranslations } from "next-intl";
+import { ShieldCheck, CheckCircle2 } from "@/components/icons";
+import { cn } from "@/lib/utils";
+
+interface FlaggedClause {
+  text?: string;
+  source_quote?: string;
+  concern?: string;
+  urdu_explanation?: string;
+}
+
+interface AgreementSummary {
+  rent?: number | string;
+  deposit?: number | string;
+  notice_period?: string;
+  flagged_clauses?: FlaggedClause[];
+  urdu_explanation?: string;
+}
+
+interface LandlordAckProps {
+  caseId: string;
+  aiSummary?: AgreementSummary | null;
+  onConfirm: (landlordNote?: string) => void;
+  acknowledged?: boolean;
+  acknowledgedAt?: string;
+  savedNote?: string | null;
+  className?: string;
+}
+
+function formatPKR(val: number | string | undefined): string {
+  if (val === undefined || val === null) return "";
+  const n = typeof val === "string" ? parseFloat(val.replace(/,/g, "")) : val;
+  if (isNaN(n)) return String(val);
+  return `PKR ${n.toLocaleString("en-PK")}`;
+}
+
+export function LandlordAck({
+  caseId,
+  aiSummary,
+  onConfirm,
+  acknowledged,
+  acknowledgedAt,
+  savedNote,
+  className,
+}: LandlordAckProps) {
+  const t = useTranslations();
+  const [showCorrection, setShowCorrection] = useState(false);
+  const [note, setNote] = useState("");
+
+  const shortRef = caseId.length > 8 ? caseId.slice(-8).toUpperCase() : caseId.toUpperCase();
+  const hasSummary =
+    aiSummary &&
+    (aiSummary.rent !== undefined ||
+      aiSummary.deposit !== undefined ||
+      aiSummary.notice_period ||
+      (aiSummary.flagged_clauses && aiSummary.flagged_clauses.length > 0) ||
+      aiSummary.urdu_explanation);
+
+  return (
+    <div className={cn("max-w-lg mx-auto space-y-5 px-4 py-8", className)}>
+      {/* Header */}
+      <div className="space-y-1">
+        <span className="text-xs font-mono font-semibold text-[var(--accent-brass)]">
+          Ref #{shortRef}
+        </span>
+        <h1 className="text-2xl font-bold text-[var(--ink-primary)]">
+          {t("ackTitle")}
+        </h1>
+        <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
+          Your tenant has used Kiraya Guard to review this tenancy agreement.
+          Review what the AI scanned below, flag any mistakes if needed, and
+          confirm to create a timestamped record.
+        </p>
+      </div>
+
+      {/* AI Scanned Summary */}
+      {hasSummary && (
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-white overflow-hidden shadow-sm">
+          <div className="px-4 py-2.5 bg-[#fbf9f5] border-b border-[var(--border-hairline)] flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+              What the AI Scanned &amp; Recommended
+            </span>
+          </div>
+          <div className="p-4 space-y-4">
+            {(aiSummary?.rent !== undefined ||
+              aiSummary?.deposit !== undefined ||
+              aiSummary?.notice_period) && (
+              <div className="divide-y divide-[var(--border-hairline)] rounded-lg border border-[var(--border-hairline)] bg-[#fbf9f5]">
+                {aiSummary.rent !== undefined && (
+                  <div className="flex items-center justify-between px-3 py-2 text-sm">
+                    <span className="text-[var(--ink-muted)]">{t("rent")}</span>
+                    <span className="font-bold text-[var(--ink-primary)]">{formatPKR(aiSummary.rent)}</span>
+                  </div>
+                )}
+                {aiSummary.deposit !== undefined && (
+                  <div className="flex items-center justify-between px-3 py-2 text-sm">
+                    <span className="text-[var(--ink-muted)]">{t("deposit")}</span>
+                    <span className="font-bold text-[var(--ink-primary)]">{formatPKR(aiSummary.deposit)}</span>
+                  </div>
+                )}
+                {aiSummary.notice_period && (
+                  <div className="flex items-center justify-between px-3 py-2 text-sm">
+                    <span className="text-[var(--ink-muted)]">{t("noticePeriod")}</span>
+                    <span className="font-bold text-[var(--ink-primary)]">{aiSummary.notice_period}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {aiSummary?.flagged_clauses && aiSummary.flagged_clauses.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wide">
+                  Flagged Clauses ({aiSummary.flagged_clauses.length})
+                </div>
+                {aiSummary.flagged_clauses.map((clause, idx) => (
+                  <div key={idx} className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-1">
+                    {(clause.text || clause.source_quote) && (
+                      <p className="text-xs font-medium text-[var(--ink-primary)]">
+                        &ldquo;{clause.text || clause.source_quote}&rdquo;
+                      </p>
+                    )}
+                    {clause.concern && (
+                      <p className="text-xs text-amber-900">{clause.concern}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {aiSummary?.urdu_explanation && (
+              <div className="rounded-lg border border-[var(--border-hairline)] bg-[#fbf9f5] p-3 space-y-1">
+                <div className="text-xs font-semibold text-[var(--ink-muted)]">اردو خلاصہ</div>
+                <p
+                  dir="rtl"
+                  lang="ur"
+                  className="text-sm leading-[2] text-[var(--ink-primary)] font-[Noto_Nastaliq_Urdu,Jameel_Noori_Nastaleeq,serif]"
+                >
+                  {aiSummary.urdu_explanation}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* What this means */}
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+        <div className="px-4 py-2.5 bg-[#fbf9f5] border-b border-[var(--border-hairline)]">
+          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+            What you&apos;re confirming
+          </span>
+        </div>
+        <ul className="divide-y divide-[var(--border-hairline)]">
+          {[
+            "You have read this tenancy agreement.",
+            "You understand the flagged clauses have been reviewed by the tenant.",
+            "Both parties have agreed to the terms as stated (or with your note below).",
+            "This confirmation is timestamped and saved to the tenant's records.",
+          ].map((item, i) => (
+            <li key={i} className="flex items-start gap-3 px-4 py-3">
+              <span
+                className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold"
+                aria-hidden="true"
+              >
+                {i + 1}
+              </span>
+              <span className="text-sm text-[var(--ink-primary)] leading-relaxed">{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Privacy note */}
+      <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-4 py-3">
+        <ShieldCheck className="h-4 w-4 mt-0.5 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
+        <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
+          <span className="font-semibold text-[var(--ink-primary)]">No account needed.</span>{" "}
+          Your confirmation is recorded securely. No personal data beyond this
+          session reference is stored.
+        </p>
+      </div>
+
+      {/* CTA or confirmed state */}
+      {acknowledged ? (
+        <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-5 flex flex-col items-center text-center gap-3">
+          <CheckCircle2 className="h-10 w-10 text-emerald-600" aria-hidden="true" />
+          <div>
+            <div className="font-bold text-emerald-900 text-base">{t("acknowledged")}</div>
+            {acknowledgedAt && (
+              <p className="text-xs text-emerald-700 mt-1">
+                Confirmed on {new Date(acknowledgedAt).toLocaleString("en-PK", {
+                  dateStyle: "long",
+                  timeStyle: "short",
+                })}
+              </p>
+            )}
+          </div>
+          {savedNote && (
+            <div className="w-full rounded-lg border border-emerald-200 bg-white/80 p-3 text-start text-xs text-emerald-950">
+              <span className="font-semibold">Your submitted note/correction:</span> {savedNote}
+            </div>
+          )}
+          <p className="text-xs text-emerald-800 leading-relaxed max-w-xs">
+            This confirmation has been saved to the tenant&apos;s Kiraya Guard records
+            as a timestamped acknowledgment.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {/* Optional correction / AI mistake report */}
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-white p-4 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowCorrection((v) => !v)}
+              className="w-full flex items-center justify-between text-xs font-semibold text-[var(--accent-emerald)] hover:underline cursor-pointer"
+            >
+              <span>Did the AI miss something or make a mistake? Submit a correction</span>
+              <span>{showCorrection ? "Hide" : "Add note"}</span>
+            </button>
+            {showCorrection && (
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={3}
+                placeholder="e.g., Rent is PKR 45,000 not 50,000, or notice period is 2 months…"
+                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[#fbf9f5] p-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent-emerald)] resize-none"
+              />
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onConfirm(note.trim() || undefined)}
+            className="kg-press w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-xl bg-[var(--accent-emerald)] text-white text-base font-bold shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer"
+          >
+            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            {note.trim() ? "Submit correction & confirm" : "I confirm — both parties agree"}
+          </button>
+          <p className="text-center text-xs text-[var(--ink-muted)]">
+            By clicking, you confirm you have read and understood the above.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
