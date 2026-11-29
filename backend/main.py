@@ -3,7 +3,10 @@ import json
 import os
 import time
 import logging
+import urllib.request
+import urllib.parse
 import uuid
+from collections import defaultdict, deque
 from datetime import datetime
 from typing import Optional, Dict, Any
 
@@ -108,6 +111,82 @@ class MoveOutRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Server-side Rate Limiter (Gemini Free Tier: 15 RPM / 1500 RPD) & Turnstile
+# ---------------------------------------------------------------------------
+_RPM_LIMIT = int(os.getenv("RATE_LIMIT_RPM", "12"))  # per-IP requests/min
+_GLOBAL_RPM_LIMIT = int(os.getenv("GLOBAL_RATE_LIMIT_RPM", "15"))  # Gemini free tier RPM
+_IP_WINDOWS: Dict[str, deque] = defaultdict(deque)
+_GLOBAL_WINDOW: deque = deque()
+_TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET_KEY", "")
+
+
+def _check_rate_limit(client_ip: str) -> None:
+    now = time.time()
+    cutoff = now - 60.0
+
+    # Global Gemini free-tier RPM guard
+    while _GLOBAL_WINDOW and _GLOBAL_WINDOW[0] < cutoff:
+        _GLOBAL_WINDOW.popleft()
+    if len(_GLOBAL_WINDOW) >= _GLOBAL_RPM_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail="Service is at capacity (Gemini free-tier limit). Please retry in a minute.",
+            headers={"Retry-After": "60"},
+        )
+
+    # Per-IP RPM guard
+    win = _IP_WINDOWS[client_ip]
+    while win and win[0] < cutoff:
+        win.popleft()
+    if len(win) >= _RPM_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests. Please wait a minute before trying again.",
+            headers={"Retry-After": "60"},
+        )
+
+    _GLOBAL_WINDOW.append(now)
+    win.append(now)
+
+
+def _verify_turnstile(token: Optional[str], remote_ip: str) -> None:
+    """Verify Cloudflare Turnstile token server-side when TURNSTILE_SECRET_KEY is configured."""
+    if not _TURNSTILE_SECRET:
+        return  # Skip in local dev when secret is not set
+    if not token:
+        raise HTTPException(status_code=403, detail="Turnstile verification required.")
+
+    data = urllib.parse.urlencode(
+        {
+            "secret": _TURNSTILE_SECRET,
+            "response": token,
+            "remoteip": remote_ip,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        data=data,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+            if not result.get("success"):
+                raise HTTPException(status_code=403, detail="Turnstile verification failed.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("Turnstile verification error: %s", exc)
+        raise HTTPException(status_code=503, detail="Turnstile verification unavailable.")
+
+
+def _guard_ai_request(request: Request, turnstile_token: Optional[str] = None) -> None:
+    client_ip = request.client.host if request.client else "unknown"
+    _verify_turnstile(turnstile_token, client_ip)
+    _check_rate_limit(client_ip)
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok"}
@@ -355,6 +434,7 @@ def _stream_pipeline(
 
 @app.post("/agreement/stream")
 async def agreement_stream(req: AgreementRequest, request: Request):
+    _guard_ai_request(request)
     if not (req.agreement_text and req.agreement_text.strip()) and not req.image_base64:
         raise HTTPException(status_code=400, detail="Provide agreement_text or image_base64")
 
@@ -370,6 +450,7 @@ async def agreement_stream(req: AgreementRequest, request: Request):
 
 @app.post("/inspect/stream")
 async def inspect_stream(req: InspectRequest, request: Request):
+    _guard_ai_request(request)
     if not req.frames:
         raise HTTPException(status_code=400, detail="At least one frame is required")
 
@@ -385,6 +466,7 @@ async def inspect_stream(req: InspectRequest, request: Request):
 
 @app.post("/moveout/stream")
 async def moveout_stream(req: MoveOutRequest, request: Request):
+    _guard_ai_request(request)
     source_material = {
         "move_in_record": req.move_in_record,
         "move_out_record": req.move_out_record,
