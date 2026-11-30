@@ -1,7 +1,14 @@
 import { authHeaders } from "@/lib/auth";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const rawApiUrl = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+)
+  .trim()
+  .replace(/\/+$/, "");
+
+const API_URL = /^https?:\/\//i.test(rawApiUrl)
+  ? rawApiUrl
+  : `https://${rawApiUrl}`;
 
 export interface CheckerResponse<T = any> {
   approved: boolean;
