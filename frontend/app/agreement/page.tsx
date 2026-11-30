@@ -6,6 +6,7 @@ import { AgreementTerms } from "@/components/AgreementTerms";
 import { MicButton } from "@/components/MicButton";
 import { CameraFrame } from "@/components/CameraFrame";
 import { ScanGateOverlay } from "@/components/MotionEffects";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { streamAgreement, saveCaseLocally } from "@/lib/api";
 import { downscaleImage } from "@/lib/utils";
 import { CheckCircle2 } from "@/components/icons";
@@ -46,6 +47,7 @@ export default function AgreementPage() {
   const [loadingStage, setLoadingStage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -75,9 +77,10 @@ export default function AgreementPage() {
     setLoadingStage(t("stageConnecting"));
     setError(null);
     try {
-      const body: { agreement_text?: string; image_base64?: string } = {};
+      const body: { agreement_text?: string; image_base64?: string; cf_turnstile_token?: string } = {};
       if (image) body.image_base64 = image.split(",")[1];
       if (agreementText.trim()) body.agreement_text = agreementText.trim();
+      if (turnstileToken) body.cf_turnstile_token = turnstileToken;
 
       const res = await streamAgreement(body, {
         signal: controller.signal,
@@ -118,6 +121,7 @@ export default function AgreementPage() {
     setApproved(null);
     setSubmitted(false);
     setError(null);
+    setTurnstileToken(null);
   };
 
   return (
@@ -260,6 +264,14 @@ export default function AgreementPage() {
                 setImage(dataUrl);
                 setInputMode("text"); // switch back to show preview
               }}
+            />
+          )}
+
+          {/* Turnstile widget — required before submit */}
+          {!submitted && (
+            <TurnstileWidget
+              onVerify={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken(null)}
             />
           )}
 

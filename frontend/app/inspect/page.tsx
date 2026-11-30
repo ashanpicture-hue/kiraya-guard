@@ -10,6 +10,7 @@ import { CameraFrame } from "@/components/CameraFrame";
 import { DefectList } from "@/components/DefectList";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { ScanGateOverlay } from "@/components/MotionEffects";
+import { AuthGate } from "@/components/AuthGate";
 import { CheckCircle2, ShieldCheck, ArrowRight } from "@/components/icons";
 import { postInspect, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -135,6 +136,7 @@ export default function InspectPage() {
   };
 
   return (
+    <AuthGate>
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       <JourneyStepper currentStep={2} />
 
@@ -332,5 +334,6 @@ export default function InspectPage() {
         </section>
       )}
     </div>
+    </AuthGate>
   );
 }

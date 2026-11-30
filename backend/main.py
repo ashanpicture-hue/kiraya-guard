@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import os
 import time
@@ -10,9 +11,10 @@ from collections import defaultdict, deque
 from datetime import datetime
 from typing import Optional, Dict, Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
@@ -95,6 +97,7 @@ def _summarize_case(case: Dict[str, Any]) -> Dict[str, Any]:
 class AgreementRequest(BaseModel):
     agreement_text: Optional[str] = None
     image_base64: Optional[str] = None
+    cf_turnstile_token: Optional[str] = None  # Required when TURNSTILE_SECRET_KEY is set
 
 
 class InspectRequest(BaseModel):
@@ -115,13 +118,89 @@ class MoveOutRequest(BaseModel):
 # Server-side Rate Limiter (Gemini Free Tier: 15 RPM / 1500 RPD) & Turnstile
 # ---------------------------------------------------------------------------
 _RPM_LIMIT = int(os.getenv("RATE_LIMIT_RPM", "12"))  # per-IP requests/min
+_AGREEMENT_FREE_RPM = int(os.getenv("AGREEMENT_FREE_RPM", "5"))  # stricter limit for unauthenticated /agreement
 _GLOBAL_RPM_LIMIT = int(os.getenv("GLOBAL_RATE_LIMIT_RPM", "15"))  # Gemini free tier RPM
 _IP_WINDOWS: Dict[str, deque] = defaultdict(deque)
 _GLOBAL_WINDOW: deque = deque()
 _TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET_KEY", "")
 
+# ---------------------------------------------------------------------------
+# Supabase JWT verification (server-as-truth)
+# Uses the Supabase JWT secret to verify tokens without an extra library.
+# Falls back to permissive if SUPABASE_JWT_SECRET is not set (dev only).
+# ---------------------------------------------------------------------------
+_SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "")
 
-def _check_rate_limit(client_ip: str) -> None:
+
+def _verify_bearer(credentials: Optional[str]) -> dict:
+    """Verify a Supabase JWT token and return its payload.
+
+    Raises HTTPException 401 if invalid / missing.
+    In local dev (SUPABASE_JWT_SECRET not set) this check is skipped and
+    a stub payload is returned so engineers can test without auth.
+    """
+    if not _SUPABASE_JWT_SECRET:
+        logger.warning("[AUTH] SUPABASE_JWT_SECRET not set — skipping JWT check (dev mode)")
+        return {"sub": "dev", "role": "authenticated"}
+
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Authentication required. Please sign in.")
+
+    # Minimal HS256 JWT verification using stdlib only (no python-jose needed).
+    import hmac
+    import hashlib
+
+    try:
+        parts = credentials.split(".")
+        if len(parts) != 3:
+            raise ValueError("bad token shape")
+
+        def _b64url_decode(s: str) -> bytes:
+            pad = 4 - len(s) % 4
+            return base64.urlsafe_b64decode(s + "=" * (pad % 4))
+
+        header_raw, payload_raw, sig_raw = parts
+        header = json.loads(_b64url_decode(header_raw))
+        if header.get("alg") not in ("HS256",):
+            raise ValueError(f"unsupported alg: {header.get('alg')}")
+
+        signing_input = f"{header_raw}.{payload_raw}".encode()
+        expected_sig = hmac.new(
+            _SUPABASE_JWT_SECRET.encode(), signing_input, hashlib.sha256
+        ).digest()
+        actual_sig = _b64url_decode(sig_raw)
+        if not hmac.compare_digest(expected_sig, actual_sig):
+            raise ValueError("signature mismatch")
+
+        payload = json.loads(_b64url_decode(payload_raw))
+
+        # Expiry check
+        exp = payload.get("exp")
+        if exp and time.time() > exp:
+            raise ValueError("token expired")
+
+        return payload
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("[AUTH] JWT verification failed: %s", exc)
+        raise HTTPException(status_code=401, detail="Invalid or expired session. Please sign in again.")
+
+
+def _extract_bearer(request: Request) -> Optional[str]:
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        return auth[7:].strip()
+    return None
+
+
+def _require_auth(request: Request) -> dict:
+    """Dependency — call this in guarded endpoints."""
+    token = _extract_bearer(request)
+    return _verify_bearer(token)
+
+
+def _check_rate_limit(client_ip: str, limit: int = _RPM_LIMIT) -> None:
     now = time.time()
     cutoff = now - 60.0
 
@@ -139,7 +218,7 @@ def _check_rate_limit(client_ip: str) -> None:
     win = _IP_WINDOWS[client_ip]
     while win and win[0] < cutoff:
         win.popleft()
-    if len(win) >= _RPM_LIMIT:
+    if len(win) >= limit:
         raise HTTPException(
             status_code=429,
             detail="Too many requests. Please wait a minute before trying again.",
@@ -181,10 +260,14 @@ def _verify_turnstile(token: Optional[str], remote_ip: str) -> None:
         raise HTTPException(status_code=503, detail="Turnstile verification unavailable.")
 
 
-def _guard_ai_request(request: Request, turnstile_token: Optional[str] = None) -> None:
+def _guard_ai_request(
+    request: Request,
+    turnstile_token: Optional[str] = None,
+    rpm_limit: int = _RPM_LIMIT,
+) -> None:
     client_ip = request.client.host if request.client else "unknown"
     _verify_turnstile(turnstile_token, client_ip)
-    _check_rate_limit(client_ip)
+    _check_rate_limit(client_ip, limit=rpm_limit)
 
 
 @app.get("/health")
@@ -193,14 +276,16 @@ async def health():
 
 
 @app.get("/cases")
-async def list_cases():
+async def list_cases(request: Request):
+    _require_auth(request)
     cases = _list_cases()
     cases.sort(key=lambda c: c.get("server_timestamp", ""), reverse=True)
     return {"cases": [_summarize_case(c) for c in cases]}
 
 
 @app.get("/cases/{case_id}")
-async def get_case(case_id: str):
+async def get_case(case_id: str, request: Request):
+    _require_auth(request)
     case = _read_case(case_id)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
@@ -212,7 +297,8 @@ class AckRequest(BaseModel):
 
 
 @app.post("/cases/{case_id}/ack")
-async def acknowledge_case(case_id: str, body: Optional[AckRequest] = None):
+async def acknowledge_case(case_id: str, request: Request, body: Optional[AckRequest] = None):
+    _require_auth(request)
     case = _read_case(case_id)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
@@ -289,7 +375,8 @@ async def agreement(req: AgreementRequest):
 
 
 @app.post("/inspect")
-async def inspect(req: InspectRequest):
+async def inspect(req: InspectRequest, request: Request):
+    _require_auth(request)
     if not req.frames:
         raise HTTPException(status_code=400, detail="At least one frame is required")
 
@@ -314,7 +401,8 @@ async def inspect(req: InspectRequest):
 
 
 @app.post("/moveout")
-async def moveout(req: MoveOutRequest):
+async def moveout(req: MoveOutRequest, request: Request):
+    _require_auth(request)
     # [DEBUG] START
     logger.info("[DEBUG] /moveout <- comparing move_in_record and move_out_record")
     # [DEBUG] END
@@ -434,7 +522,9 @@ def _stream_pipeline(
 
 @app.post("/agreement/stream")
 async def agreement_stream(req: AgreementRequest, request: Request):
-    _guard_ai_request(request)
+    client_ip = request.client.host if request.client else "unknown"
+    _verify_turnstile(req.cf_turnstile_token, client_ip)
+    _check_rate_limit(client_ip, limit=_AGREEMENT_FREE_RPM)
     if not (req.agreement_text and req.agreement_text.strip()) and not req.image_base64:
         raise HTTPException(status_code=400, detail="Provide agreement_text or image_base64")
 
@@ -450,6 +540,7 @@ async def agreement_stream(req: AgreementRequest, request: Request):
 
 @app.post("/inspect/stream")
 async def inspect_stream(req: InspectRequest, request: Request):
+    _require_auth(request)
     _guard_ai_request(request)
     if not req.frames:
         raise HTTPException(status_code=400, detail="At least one frame is required")
@@ -466,6 +557,7 @@ async def inspect_stream(req: InspectRequest, request: Request):
 
 @app.post("/moveout/stream")
 async def moveout_stream(req: MoveOutRequest, request: Request):
+    _require_auth(request)
     _guard_ai_request(request)
     source_material = {
         "move_in_record": req.move_in_record,

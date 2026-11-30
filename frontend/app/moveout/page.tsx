@@ -8,6 +8,7 @@ import { MicButton } from "@/components/MicButton";
 import { CameraFrame } from "@/components/CameraFrame";
 import { MoveOutComparison } from "@/components/MoveOutComparison";
 import { CheckCircle2, ArrowRight } from "@/components/icons";
+import { AuthGate } from "@/components/AuthGate";
 import { postInspect, postMoveout, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -118,6 +119,7 @@ export default function MoveOutPage() {
   const moveOutLocked = moveInFrames.length === 0;
 
   return (
+    <AuthGate>
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       {/* Page header */}
       <div className="space-y-1">
@@ -339,5 +341,6 @@ export default function MoveOutPage() {
         </section>
       )}
     </div>
+    </AuthGate>
   );
 }

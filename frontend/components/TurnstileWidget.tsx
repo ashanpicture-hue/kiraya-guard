@@ -9,7 +9,8 @@ interface TurnstileWidgetProps {
 
 export function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
+  const siteKey =
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAAGZcGSV29U-Ax6_d";
 
   useEffect(() => {
     if (!siteKey || !containerRef.current) return;

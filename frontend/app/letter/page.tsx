@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { AuthGate } from "@/components/AuthGate";
 
 function PrinterIcon({ className }: { className?: string }) {
   return (
@@ -49,6 +50,7 @@ export default function LetterPage() {
   };
 
   return (
+    <AuthGate>
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <h1 className="text-2xl font-bold text-[var(--ink-primary)]">{t("letterTitle")}</h1>
@@ -76,5 +78,6 @@ export default function LetterPage() {
         <DemandLetter html={html} />
       </div>
     </div>
+    </AuthGate>
   );
 }

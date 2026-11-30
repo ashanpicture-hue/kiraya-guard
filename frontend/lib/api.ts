@@ -1,3 +1,5 @@
+import { authHeaders } from "@/lib/auth";
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -41,7 +43,10 @@ export async function getHealth(): Promise<{ status: string }> {
 }
 
 export async function getCases(): Promise<{ cases: CaseSummary[] }> {
-  const res = await fetch(`${API_URL}/cases`, { cache: "no-store" });
+  const res = await fetch(`${API_URL}/cases`, {
+    cache: "no-store",
+    headers: { ...authHeaders() },
+  });
   if (!res.ok) throw new Error(await parseError(res, "Failed to load cases"));
   return res.json();
 }
@@ -49,6 +54,7 @@ export async function getCases(): Promise<{ cases: CaseSummary[] }> {
 export async function getCase(caseId: string): Promise<any> {
   const res = await fetch(`${API_URL}/cases/${encodeURIComponent(caseId)}`, {
     cache: "no-store",
+    headers: { ...authHeaders() },
   });
   if (!res.ok) throw new Error(await parseError(res, "Failed to load case"));
   return res.json();
@@ -67,7 +73,7 @@ export async function ackCase(
     `${API_URL}/cases/${encodeURIComponent(caseId)}/ack`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify(landlordNote ? { landlord_note: landlordNote } : {}),
     }
   );
@@ -89,7 +95,7 @@ export async function postAgreement(body: {
 }
 
 export async function streamAgreement(
-  body: { agreement_text?: string; image_base64?: string },
+  body: { agreement_text?: string; image_base64?: string; cf_turnstile_token?: string },
   options: {
     onStage?: (stage: string, message: string) => void;
     signal?: AbortSignal;
@@ -150,7 +156,7 @@ export async function postInspect(body: {
 }): Promise<ApiCaseResponse> {
   const res = await fetch(`${API_URL}/inspect`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(await parseError(res, "Inspect request failed"));
@@ -163,7 +169,7 @@ export async function postMoveout(body: {
 }): Promise<ApiCaseResponse> {
   const res = await fetch(`${API_URL}/moveout`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(await parseError(res, "Moveout request failed"));
