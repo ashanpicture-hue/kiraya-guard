@@ -117,28 +117,6 @@ export function AppHeader() {
             </button>
           </div>
         </div>
-
-        {/* Deposit Tracker strip (hidden on standalone landlord ack page) */}
-        {!isAckPage && (
-          <div className="border-t border-[var(--border-hairline)] bg-[#f7f4ec] px-3 py-1.5">
-            <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="font-semibold text-[var(--ink-primary)]">
-                {tracker.deposit}
-              </span>
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span className={tracker.agreementDone ? "text-[var(--accent-emerald)] font-semibold" : "text-[var(--ink-muted)]"}>
-                  {t("agreement")} {tracker.agreementDone ? "✓" : "○"}
-                </span>
-                <span className={tracker.roomsDone > 0 ? "text-[var(--accent-emerald)] font-semibold" : "text-[var(--ink-muted)]"}>
-                  {tracker.roomsDone}/6 {t("roomsInspected")}
-                </span>
-                <span className={tracker.landlordAck ? "text-[var(--accent-emerald)] font-semibold" : "text-amber-700 font-medium"}>
-                  {tracker.landlordAck ? "Landlord ✓" : "Landlord pending"}
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
       </header>
 
       {/* Mobile Bottom Navigation Bar (360px friendly) */}

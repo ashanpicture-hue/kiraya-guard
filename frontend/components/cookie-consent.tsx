@@ -67,35 +67,45 @@ const CookieConsent = React.forwardRef<HTMLDivElement, CookieConsentProps>(
     ref,
   ) => {
     const [isOpen, setIsOpen] = React.useState(false);
-    const [hide, setHide] = React.useState(false);
+    const [hide, setHide] = React.useState(true);
 
     const handleAccept = React.useCallback(() => {
       setIsOpen(false);
-      document.cookie =
-        "cookieConsent=true; expires=Fri, 31 Dec 9999 23:59:59 GMT";
+      try {
+        localStorage.setItem("kg_cookie_consent", "accepted");
+        document.cookie =
+          "cookieConsent=accepted; path=/; expires=Fri, 31 Dec 9999 23:59:59 GMT; SameSite=Lax";
+      } catch {}
       setTimeout(() => {
         setHide(true);
-      }, 700);
+      }, 400);
       onAcceptCallback();
     }, [onAcceptCallback]);
 
     const handleDecline = React.useCallback(() => {
       setIsOpen(false);
+      try {
+        localStorage.setItem("kg_cookie_consent", "declined");
+        document.cookie =
+          "cookieConsent=declined; path=/; expires=Fri, 31 Dec 9999 23:59:59 GMT; SameSite=Lax";
+      } catch {}
       setTimeout(() => {
         setHide(true);
-      }, 700);
+      }, 400);
       onDeclineCallback();
     }, [onDeclineCallback]);
 
     React.useEffect(() => {
       try {
-        setIsOpen(true);
-        if (document.cookie.includes("cookieConsent=true") && !demo) {
+        const stored = localStorage.getItem("kg_cookie_consent");
+        const hasCookie = document.cookie.includes("cookieConsent=");
+        if ((stored === "accepted" || stored === "declined" || hasCookie) && !demo) {
+          setHide(true);
           setIsOpen(false);
-          setTimeout(() => {
-            setHide(true);
-          }, 700);
+          return;
         }
+        setHide(false);
+        setIsOpen(true);
       } catch (error) {
         console.warn("Cookie consent error:", error);
       }
@@ -163,17 +173,23 @@ const CookieConsent = React.forwardRef<HTMLDivElement, CookieConsentProps>(
     if (variant === "small") {
       return (
         <div {...commonWrapperProps}>
-          <Card className="m-3 shadow-lg">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 h-0 px-4">
+          <Card className="m-3 shadow-lg bg-white border border-[var(--border-hairline)] overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
               <CardTitle className="text-base">We use cookies</CardTitle>
-              <Cookie className="h-4 w-4" />
+              <Cookie className="h-4 w-4 shrink-0" />
             </CardHeader>
-            <CardContent className="pt-0 pb-2 px-4">
+            <CardContent className="pt-0 pb-3 px-4 space-y-2">
               <CardDescription className="text-sm">
                 {description}
               </CardDescription>
+              <a
+                href={learnMoreHref}
+                className="inline-block text-xs underline text-[var(--accent-emerald)] hover:opacity-80"
+              >
+                Learn more
+              </a>
             </CardContent>
-            <CardFooter className="flex gap-2 h-0 py-2 px-4">
+            <CardFooter className="flex gap-2 p-4 pt-0">
               <Button
                 onClick={handleDecline}
                 variant="secondary"
@@ -185,7 +201,7 @@ const CookieConsent = React.forwardRef<HTMLDivElement, CookieConsentProps>(
               <Button
                 onClick={handleAccept}
                 size="sm"
-                className="flex-1 rounded-full"
+                className="flex-1 rounded-full bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)]"
               >
                 Accept
               </Button>
