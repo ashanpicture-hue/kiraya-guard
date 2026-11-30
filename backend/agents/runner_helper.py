@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import threading
 import time
 import uuid
 from typing import Any
@@ -18,6 +19,20 @@ from google.genai import types
 logger = logging.getLogger(__name__)
 
 _service = InMemorySessionService()
+_RUNNERS: dict[str, Runner] = {}
+_circuit_lock = threading.Lock()
+
+
+def _get_runner(agent: LlmAgent, app_name: str = "kiraya_guard") -> Runner:
+    key = f"{app_name}:{agent.name}"
+    if key not in _RUNNERS:
+        _RUNNERS[key] = Runner(
+            app_name=app_name,
+            agent=agent,
+            session_service=_service,
+        )
+    return _RUNNERS[key]
+
 
 # ---------------------------------------------------------------------------
 # Circuit Breaker & Token Tracking
@@ -30,21 +45,24 @@ _TOTAL_EST_TOKENS = 0
 
 
 def _check_circuit() -> None:
-    if time.time() < _CIRCUIT_OPEN_UNTIL:
-        raise RuntimeError("AI temporarily unavailable. Please try again in a moment.")
+    with _circuit_lock:
+        if time.time() < _CIRCUIT_OPEN_UNTIL:
+            raise RuntimeError("AI temporarily unavailable. Please try again in a moment.")
 
 
 def _record_success() -> None:
     global _CONSECUTIVE_ERRORS
-    _CONSECUTIVE_ERRORS = 0
+    with _circuit_lock:
+        _CONSECUTIVE_ERRORS = 0
 
 
 def _record_failure() -> None:
     global _CONSECUTIVE_ERRORS, _CIRCUIT_OPEN_UNTIL
-    _CONSECUTIVE_ERRORS += 1
-    if _CONSECUTIVE_ERRORS >= _CIRCUIT_THRESHOLD:
-        _CIRCUIT_OPEN_UNTIL = time.time() + _CIRCUIT_COOLDOWN_SEC
-        logger.error("Circuit breaker OPEN for %.0fs after %d consecutive errors.", _CIRCUIT_COOLDOWN_SEC, _CONSECUTIVE_ERRORS)
+    with _circuit_lock:
+        _CONSECUTIVE_ERRORS += 1
+        if _CONSECUTIVE_ERRORS >= _CIRCUIT_THRESHOLD:
+            _CIRCUIT_OPEN_UNTIL = time.time() + _CIRCUIT_COOLDOWN_SEC
+            logger.error("Circuit breaker OPEN for %.0fs after %d consecutive errors.", _CIRCUIT_COOLDOWN_SEC, _CONSECUTIVE_ERRORS)
 
 
 def _log_tokens(output_key: str, prompt: str, images: list[tuple[bytes, str]] | None, output_text: str | None) -> None:
@@ -87,11 +105,7 @@ def run_agent(
         session_id=session_id,
     )
 
-    runner = Runner(
-        app_name=app_name,
-        agent=agent,
-        session_service=_service,
-    )
+    runner = _get_runner(agent, app_name=app_name)
 
     parts: list[types.Part] = [types.Part(text=prompt)]
     if images:
@@ -133,11 +147,19 @@ def run_agent(
             logger.exception("Agent run failed: %s", exc)
             raise
 
-    session = _service.get_session_sync(
-        app_name=app_name, user_id=user_id, session_id=session_id
-    )
-    if session and session.state and output_key in session.state:
-        return session.state[output_key]
+    try:
+        session = _service.get_session_sync(
+            app_name=app_name, user_id=user_id, session_id=session_id
+        )
+        if session and session.state and output_key in session.state:
+            return session.state[output_key]
+    finally:
+        try:
+            _service.delete_session_sync(
+                app_name=app_name, user_id=user_id, session_id=session_id
+            )
+        except Exception:
+            pass
 
     if final_text:
         try:
@@ -169,11 +191,7 @@ async def run_agent_async(
         session_id=session_id,
     )
 
-    runner = Runner(
-        app_name=app_name,
-        agent=agent,
-        session_service=_service,
-    )
+    runner = _get_runner(agent, app_name=app_name)
 
     parts: list[types.Part] = [types.Part(text=prompt)]
     if images:

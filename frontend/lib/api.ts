@@ -25,25 +25,54 @@ export interface CaseSummary {
 }
 
 async function parseError(res: Response, fallback: string): Promise<string> {
+  let msg = `${fallback}: ${res.status}`;
   try {
     const body = await res.json();
+    console.error("[KirayaGuard API Error]", {
+      url: res.url,
+      status: res.status,
+      body,
+    });
     if (body?.detail) {
-      return typeof body.detail === "string"
-        ? body.detail
-        : JSON.stringify(body.detail);
+      msg =
+        typeof body.detail === "string"
+          ? body.detail
+          : JSON.stringify(body.detail);
     }
-  } catch {}
-  return `${fallback}: ${res.status}`;
+  } catch (e) {
+    console.error("[KirayaGuard API Error - non-JSON]", {
+      url: res.url,
+      status: res.status,
+      error: e,
+    });
+  }
+  return msg;
+}
+
+async function loggedFetch(
+  input: string,
+  init?: RequestInit
+): Promise<Response> {
+  const method = init?.method || "GET";
+  console.log(`[KirayaGuard API] -> ${method} ${input}`);
+  try {
+    const res = await fetch(input, init);
+    console.log(`[KirayaGuard API] <- ${res.status} ${method} ${input}`);
+    return res;
+  } catch (err) {
+    console.error(`[KirayaGuard API Network Error] ${method} ${input}`, err);
+    throw err;
+  }
 }
 
 export async function getHealth(): Promise<{ status: string }> {
-  const res = await fetch(`${API_URL}/health`, { cache: "no-store" });
+  const res = await loggedFetch(`${API_URL}/health`, { cache: "no-store" });
   if (!res.ok) throw new Error(await parseError(res, "Health check failed"));
   return res.json();
 }
 
 export async function getCases(): Promise<{ cases: CaseSummary[] }> {
-  const res = await fetch(`${API_URL}/cases`, {
+  const res = await loggedFetch(`${API_URL}/cases`, {
     cache: "no-store",
     headers: { ...authHeaders() },
   });
@@ -52,7 +81,7 @@ export async function getCases(): Promise<{ cases: CaseSummary[] }> {
 }
 
 export async function getCase(caseId: string): Promise<any> {
-  const res = await fetch(`${API_URL}/cases/${encodeURIComponent(caseId)}`, {
+  const res = await loggedFetch(`${API_URL}/cases/${encodeURIComponent(caseId)}`, {
     cache: "no-store",
     headers: { ...authHeaders() },
   });
@@ -69,7 +98,7 @@ export async function ackCase(
   acknowledged_at: string;
   landlord_note?: string | null;
 }> {
-  const res = await fetch(
+  const res = await loggedFetch(
     `${API_URL}/cases/${encodeURIComponent(caseId)}/ack`,
     {
       method: "POST",
@@ -85,7 +114,7 @@ export async function postAgreement(body: {
   agreement_text?: string;
   image_base64?: string;
 }): Promise<ApiCaseResponse> {
-  const res = await fetch(`${API_URL}/agreement`, {
+  const res = await loggedFetch(`${API_URL}/agreement`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -101,7 +130,7 @@ export async function streamAgreement(
     signal?: AbortSignal;
   } = {}
 ): Promise<ApiCaseResponse> {
-  const res = await fetch(`${API_URL}/agreement/stream`, {
+  const res = await loggedFetch(`${API_URL}/agreement/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -134,12 +163,16 @@ export async function streamAgreement(
       const parsed = JSON.parse(dataLine);
 
       if (eventName === "stage") {
+        console.log("[KirayaGuard SSE] stage:", parsed);
         options.onStage?.(parsed.stage, parsed.message);
       } else if (eventName === "result") {
+        console.log("[KirayaGuard SSE] result:", parsed);
         finalResult = parsed as ApiCaseResponse;
       } else if (eventName === "error") {
+        console.error("[KirayaGuard SSE] error:", parsed);
         throw new Error(parsed.message || "Agreement analysis failed");
       } else if (eventName === "cancelled") {
+        console.warn("[KirayaGuard SSE] cancelled");
         throw new DOMException("Request cancelled", "AbortError");
       }
     }
@@ -154,7 +187,7 @@ export async function postInspect(body: {
   frames: string[];
   narration?: string;
 }): Promise<ApiCaseResponse> {
-  const res = await fetch(`${API_URL}/inspect`, {
+  const res = await loggedFetch(`${API_URL}/inspect`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
@@ -167,7 +200,7 @@ export async function postMoveout(body: {
   move_in_record: any;
   move_out_record: any;
 }): Promise<ApiCaseResponse> {
-  const res = await fetch(`${API_URL}/moveout`, {
+  const res = await loggedFetch(`${API_URL}/moveout`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),

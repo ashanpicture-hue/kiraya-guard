@@ -364,7 +364,7 @@ def _llm_rewrite(text: str, report: Dict[str, Any]) -> Optional[str]:
         if _rewrite_agent is None:
             _rewrite_agent = LlmAgent(
                 name="humanize_rewriter",
-                model=Gemini(model=os.getenv("HUMANIZE_MODEL", "gemini-3.8-flash")),
+                model=Gemini(model=os.getenv("HUMANIZE_MODEL", "gemini-2.5-flash")),
                 instruction=_REWRITE_INSTRUCTION,
             )
         problems = {k: v for k, v in report.items() if v}

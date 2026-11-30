@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
 from google.adk.agents import LlmAgent

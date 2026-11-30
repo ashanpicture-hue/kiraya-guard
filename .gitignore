@@ -89,3 +89,4 @@ firebase.json
 # --- Test data (keep locally, do not push) ---
 test-data/
 obscura/
+backend-audit.md
