@@ -1,4 +1,4 @@
-"""Cloudflare R2 image storage (S3-compatible via boto3) with graceful fallback."""
+"""Tigris Data object storage (S3-compatible via boto3) with tenant segregation."""
 
 from __future__ import annotations
 
@@ -10,32 +10,41 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-_R2_ACCOUNT_ID = os.getenv("R2_ACCOUNT_ID", "")
-_R2_ACCESS_KEY_ID = os.getenv("R2_ACCESS_KEY_ID", "")
-_R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "")
-_R2_BUCKET = os.getenv("R2_BUCKET_NAME", "kiraya-guard-images")
-_R2_PUBLIC_URL = os.getenv("R2_PUBLIC_URL", "")
+_TIGRIS_ENDPOINT = os.getenv("AWS_ENDPOINT_URL_S3") or os.getenv(
+    "TIGRIS_ENDPOINT_URL", "https://fly.storage.tigris.dev"
+)
+_TIGRIS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY_ID") or os.getenv("TIGRIS_ACCESS_KEY_ID", "")
+_TIGRIS_SECRET_KEY = os.getenv("AWS_SECRET_ACCESS_KEY") or os.getenv("TIGRIS_SECRET_ACCESS_KEY", "")
+_TIGRIS_BUCKET = os.getenv("BUCKET_NAME") or os.getenv("TIGRIS_BUCKET_NAME", "kiraya-guard-images")
+_TIGRIS_PUBLIC_URL = os.getenv("TIGRIS_PUBLIC_URL", "")
 
 
 def _get_s3_client():
-    if not (_R2_ACCOUNT_ID and _R2_ACCESS_KEY_ID and _R2_SECRET_ACCESS_KEY):
+    if not (_TIGRIS_ACCESS_KEY and _TIGRIS_SECRET_KEY):
         return None
     try:
         import boto3
         return boto3.client(
             "s3",
-            endpoint_url=f"https://{_R2_ACCOUNT_ID}.r2.cloudflarestorage.com",
-            aws_access_key_id=_R2_ACCESS_KEY_ID,
-            aws_secret_access_key=_R2_SECRET_ACCESS_KEY,
+            endpoint_url=_TIGRIS_ENDPOINT,
+            aws_access_key_id=_TIGRIS_ACCESS_KEY,
+            aws_secret_access_key=_TIGRIS_SECRET_KEY,
             region_name="auto",
         )
     except Exception as exc:
-        logger.warning("R2 client init failed: %s", exc)
+        logger.warning("Tigris S3 client init failed: %s", exc)
         return None
 
 
-def upload_base64_image(image_b64: str, prefix: str = "uploads") -> Optional[str]:
-    """Upload a base64 JPEG to Cloudflare R2 and return its public/object key URL."""
+def upload_base64_image(
+    image_b64: str,
+    user_id: str,
+    prefix: str = "uploads",
+) -> Optional[str]:
+    """Upload a base64 JPEG to Tigris under a tenant-segregated prefix."""
+    if not user_id:
+        raise ValueError("user_id is required for tenant-segregated storage")
+
     client = _get_s3_client()
     if client is None:
         return None
@@ -44,16 +53,16 @@ def upload_base64_image(image_b64: str, prefix: str = "uploads") -> Optional[str
         if "," in image_b64 and image_b64.startswith("data:"):
             image_b64 = image_b64.split(",", 1)[1]
         raw = base64.b64decode(image_b64)
-        key = f"{prefix}/{uuid.uuid4().hex}.jpg"
+        key = f"tenants/{user_id}/{prefix}/{uuid.uuid4().hex}.jpg"
         client.put_object(
-            Bucket=_R2_BUCKET,
+            Bucket=_TIGRIS_BUCKET,
             Key=key,
             Body=raw,
             ContentType="image/jpeg",
         )
-        if _R2_PUBLIC_URL:
-            return f"{_R2_PUBLIC_URL.rstrip('/')}/{key}"
+        if _TIGRIS_PUBLIC_URL:
+            return f"{_TIGRIS_PUBLIC_URL.rstrip('/')}/{key}"
         return key
     except Exception as exc:
-        logger.warning("R2 upload failed: %s", exc)
+        logger.warning("Tigris upload failed: %s", exc)
         return None

@@ -277,18 +277,22 @@ async def health():
 
 @app.get("/cases")
 async def list_cases(request: Request):
-    _require_auth(request)
-    cases = _list_cases()
+    user = _require_auth(request)
+    user_id = user.get("sub")
+    cases = [c for c in _list_cases() if c.get("user_id") == user_id]
     cases.sort(key=lambda c: c.get("server_timestamp", ""), reverse=True)
     return {"cases": [_summarize_case(c) for c in cases]}
 
 
 @app.get("/cases/{case_id}")
 async def get_case(case_id: str, request: Request):
-    _require_auth(request)
+    user = _require_auth(request)
+    user_id = user.get("sub")
     case = _read_case(case_id)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
+    if case.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Access denied")
     return case
 
 
@@ -298,10 +302,13 @@ class AckRequest(BaseModel):
 
 @app.post("/cases/{case_id}/ack")
 async def acknowledge_case(case_id: str, request: Request, body: Optional[AckRequest] = None):
-    _require_auth(request)
+    user = _require_auth(request)
+    user_id = user.get("sub")
     case = _read_case(case_id)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
+    if case.get("user_id") != user_id:
+        raise HTTPException(status_code=403, detail="Access denied")
     acknowledged_at = datetime.utcnow().isoformat()
     case["acknowledged"] = True
     case["acknowledged_at"] = acknowledged_at
@@ -376,7 +383,7 @@ async def agreement(req: AgreementRequest):
 
 @app.post("/inspect")
 async def inspect(req: InspectRequest, request: Request):
-    _require_auth(request)
+    user = _require_auth(request)
     if not req.frames:
         raise HTTPException(status_code=400, detail="At least one frame is required")
 
@@ -395,14 +402,14 @@ async def inspect(req: InspectRequest, request: Request):
     )
 
     case_id = str(uuid.uuid4())
-    _write_case(case_id, {"endpoint": "/inspect", "request": req.model_dump(), "result": checked})
+    _write_case(case_id, {"user_id": user.get("sub"), "endpoint": "/inspect", "request": req.model_dump(), "result": checked})
 
     return {"case_id": case_id, "result": checked}
 
 
 @app.post("/moveout")
 async def moveout(req: MoveOutRequest, request: Request):
-    _require_auth(request)
+    user = _require_auth(request)
     # [DEBUG] START
     logger.info("[DEBUG] /moveout <- comparing move_in_record and move_out_record")
     # [DEBUG] END
@@ -418,7 +425,7 @@ async def moveout(req: MoveOutRequest, request: Request):
     )
 
     case_id = str(uuid.uuid4())
-    _write_case(case_id, {"endpoint": "/moveout", "request": req.model_dump(), "result": checked})
+    _write_case(case_id, {"user_id": user.get("sub"), "endpoint": "/moveout", "request": req.model_dump(), "result": checked})
 
     return {"case_id": case_id, "result": checked}
 
