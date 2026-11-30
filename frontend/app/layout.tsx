@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Noto_Nastaliq_Urdu } from "next/font/google";
 import { IntlProviderWrapper } from "@/components/IntlProviderWrapper";
 import { AppHeader } from "@/components/AppHeader";
+import { CookieConsent } from "@/components/cookie-consent";
 import "./globals.css";
 
 const notoNastaliq = Noto_Nastaliq_Urdu({
@@ -43,6 +44,7 @@ export default function RootLayout({
               </nav>
             </div>
           </footer>
+          <CookieConsent variant="small" learnMoreHref="/cookies" />
         </IntlProviderWrapper>
       </body>
     </html>
