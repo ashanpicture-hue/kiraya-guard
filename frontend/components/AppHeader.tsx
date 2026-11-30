@@ -14,12 +14,40 @@ import {
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useAppLocale } from "@/components/IntlProviderWrapper";
+import { getAccessToken, clearSession } from "@/lib/auth";
+import { deleteAccount } from "@/lib/api";
 
 export function AppHeader() {
   const t = useTranslations();
   const pathname = usePathname();
   const { locale, toggleLocale } = useAppLocale();
   const isAckPage = pathname?.startsWith("/ack");
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    setSignedIn(!!getAccessToken());
+  }, [pathname]);
+
+  const handleLogout = () => {
+    clearSession();
+    setSignedIn(false);
+    window.location.href = "/";
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!window.confirm("Delete your account and all saved agreements/inspections permanently? This cannot be undone.")) {
+      return;
+    }
+    try {
+      await deleteAccount();
+      clearSession();
+      localStorage.removeItem("kg_cases");
+      setSignedIn(false);
+      window.location.href = "/";
+    } catch (err: any) {
+      alert(err?.message || "Failed to delete account.");
+    }
+  };
 
   const [tracker, setTracker] = useState({
     deposit: "PKR 120,000",
@@ -115,6 +143,25 @@ export function AppHeader() {
               <Languages className="h-4 w-4 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
               <span>{t("switchLanguage")}</span>
             </button>
+
+            {signedIn && !isAckPage && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="px-2.5 min-h-[40px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--ink-primary)] hover:bg-black/5 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Log out
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  className="px-2.5 min-h-[40px] rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Delete account
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>

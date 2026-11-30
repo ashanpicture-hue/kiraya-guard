@@ -21,7 +21,13 @@ from agents.agreement_agent import run_agreement_agent, run_agreement_agent_asyn
 from agents.inspector_agent import run_inspector_agent
 from agents.advocate_agent import run_advocate_agent
 from agents.checker_agent import run_checker
-from services.supabase_client import save_case_db, get_case_db, list_cases_db
+from services.supabase_client import (
+    save_case_db,
+    get_case_db,
+    list_cases_db,
+    delete_case_db,
+    delete_user_account_db,
+)
 from services.r2_storage import upload_base64_image
 
 load_dotenv()
@@ -95,7 +101,9 @@ def _list_cases() -> list[Dict[str, Any]]:
 def _summarize_case(case: Dict[str, Any]) -> Dict[str, Any]:
     endpoint = case.get("endpoint", "")
     req = case.get("request") or {}
-    if endpoint == "/inspect":
+    if case.get("title"):
+        title = case["title"]
+    elif endpoint == "/inspect":
         title = f"Inspection: {req.get('room') or 'Room'}"
     elif endpoint == "/agreement":
         title = "Tenancy Agreement"
@@ -398,6 +406,69 @@ async def get_case(case_id: str, request: Request, token: Optional[str] = None):
         case["user_id"] = user_id
         _write_case(case_id, case)
     return case
+
+
+class CaseUpdateRequest(BaseModel):
+    title: Optional[str] = Field(None, max_length=120)
+    property_location: Optional[str] = Field(None, max_length=300)
+    google_maps_url: Optional[str] = Field(None, max_length=500)
+
+
+@app.patch("/cases/{case_id}")
+async def update_case(case_id: str, body: CaseUpdateRequest, request: Request):
+    user = _require_auth(request)
+    user_id = user.get("sub")
+    case = _read_case(case_id)
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+    owner = case.get("user_id")
+    if owner is not None and owner != user_id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    if owner is None and user_id:
+        case["user_id"] = user_id
+
+    if body.title is not None:
+        case["title"] = body.title.strip()
+    if body.property_location is not None:
+        case["property_location"] = body.property_location.strip()
+    if body.google_maps_url is not None:
+        case["google_maps_url"] = body.google_maps_url.strip()
+
+    _write_case(case_id, case)
+    return {
+        "case_id": case_id,
+        "title": case.get("title"),
+        "property_location": case.get("property_location"),
+        "google_maps_url": case.get("google_maps_url"),
+    }
+
+
+@app.delete("/cases/{case_id}")
+async def delete_case(case_id: str, request: Request):
+    user = _require_auth(request)
+    user_id = user.get("sub")
+    case = _read_case(case_id)
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+    owner = case.get("user_id")
+    if owner is not None and owner != user_id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    _IN_MEMORY_CASES.pop(case_id, None)
+    delete_case_db(case_id)
+    return {"deleted": True, "case_id": case_id}
+
+
+@app.delete("/account")
+async def delete_account(request: Request):
+    user = _require_auth(request)
+    user_id = user.get("sub")
+    if not user_id or user_id == "dev":
+        raise HTTPException(status_code=400, detail="Cannot delete dev account")
+    to_remove = [cid for cid, c in _IN_MEMORY_CASES.items() if c.get("user_id") == user_id]
+    for cid in to_remove:
+        _IN_MEMORY_CASES.pop(cid, None)
+    deleted = delete_user_account_db(user_id)
+    return {"deleted": deleted, "user_id": user_id}
 
 
 class AckRequest(BaseModel):

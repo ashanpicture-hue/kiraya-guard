@@ -222,6 +222,58 @@ export async function postMoveout(body: {
   return res.json();
 }
 
+export async function updateCase(
+  caseId: string,
+  body: {
+    title?: string;
+    property_location?: string;
+    google_maps_url?: string;
+  }
+): Promise<{
+  case_id: string;
+  title?: string;
+  property_location?: string;
+  google_maps_url?: string;
+}> {
+  const res = await loggedFetch(`${API_URL}/cases/${encodeURIComponent(caseId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await parseError(res, "Update case failed"));
+  return res.json();
+}
+
+export async function deleteCase(caseId: string): Promise<{ deleted: boolean; case_id: string }> {
+  const res = await loggedFetch(`${API_URL}/cases/${encodeURIComponent(caseId)}`, {
+    method: "DELETE",
+    headers: { ...authHeaders() },
+  });
+  if (!res.ok) throw new Error(await parseError(res, "Delete case failed"));
+  return res.json();
+}
+
+export async function deleteAccount(): Promise<{ deleted: boolean; user_id: string }> {
+  const res = await loggedFetch(`${API_URL}/account`, {
+    method: "DELETE",
+    headers: { ...authHeaders() },
+  });
+  if (!res.ok) throw new Error(await parseError(res, "Delete account failed"));
+  return res.json();
+}
+
+export function removeCaseLocally(caseId: string) {
+  try {
+    const existingRaw = localStorage.getItem("kg_cases");
+    const existing: CaseSummary[] = existingRaw ? JSON.parse(existingRaw) : [];
+    localStorage.setItem(
+      "kg_cases",
+      JSON.stringify(existing.filter((c) => c.id !== caseId))
+    );
+    localStorage.removeItem(`kg_case_${caseId}`);
+  } catch {}
+}
+
 export function saveCaseLocally(
   caseId: string,
   title: string,

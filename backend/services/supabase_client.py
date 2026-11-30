@@ -60,3 +60,28 @@ def list_cases_db() -> Optional[List[Dict[str, Any]]]:
         return res.data or []
     except Exception:
         return None
+
+
+def delete_case_db(case_id: str) -> bool:
+    client = get_supabase()
+    if client is None:
+        return False
+    try:
+        client.table("cases").delete().eq("id", case_id).execute()
+        return True
+    except Exception as exc:
+        logger.warning("Supabase delete_case_db failed: %s", exc)
+        return False
+
+
+def delete_user_account_db(user_id: str) -> bool:
+    client = get_supabase()
+    if client is None:
+        return False
+    try:
+        client.table("cases").delete().eq("user_id", user_id).execute()
+        client.auth.admin.delete_user(user_id)
+        return True
+    except Exception as exc:
+        logger.warning("Supabase delete_user_account_db failed: %s", exc)
+        return False
