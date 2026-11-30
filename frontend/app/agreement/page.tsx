@@ -321,6 +321,22 @@ export default function AgreementPage() {
         </div>
       )}
 
+      {/* Sample teaser — only shown before first scan */}
+      {!result && !loading && (
+        <div className="rounded-xl border border-[var(--accent-brass)]/30 bg-[#fdf8ee] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-xs font-semibold text-[var(--ink-primary)]">See what a scan looks like</div>
+            <p className="text-xs text-[var(--ink-muted)]">3 risky clauses found, explained in Urdu — try a sample agreement</p>
+          </div>
+          <a
+            href="/agreement?sample=1"
+            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[var(--accent-brass)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity"
+          >
+            Try sample
+          </a>
+        </div>
+      )}
+
       {/* Results — auto-scrolled to on submit */}
       {result && (
         <div ref={resultsRef} className="scroll-mt-20 space-y-4 kg-animate-pop">

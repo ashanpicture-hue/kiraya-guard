@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -8,13 +8,26 @@ import { MicButton } from "@/components/MicButton";
 import { CameraFrame } from "@/components/CameraFrame";
 import { MoveOutComparison } from "@/components/MoveOutComparison";
 import { CheckCircle2, ArrowRight } from "@/components/icons";
-import { AuthGate } from "@/components/AuthGate";
 import { postInspect, postMoveout, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface Frame {
   dataUrl: string;
   timestamp: string;
+}
+
+/** Load saved inspect cases from localStorage to pre-populate rooms */
+function loadSavedInspectRooms(): string[] {
+  try {
+    const raw = localStorage.getItem("kg_cases");
+    if (!raw) return [];
+    const cases: Array<{ id: string; label: string; data: any }> = JSON.parse(raw);
+    return cases
+      .filter((c) => c.data?.endpoint === "/inspect" && c.data?.move_in_record?.room)
+      .map((c) => c.data.move_in_record.room as string);
+  } catch {
+    return [];
+  }
 }
 
 export default function MoveOutPage() {
@@ -27,6 +40,12 @@ export default function MoveOutPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState<"movein" | "moveout">("movein");
+  const [savedRooms, setSavedRooms] = useState<string[]>([]);
+  const [skipMoveIn, setSkipMoveIn] = useState(false);
+
+  useEffect(() => {
+    setSavedRooms(loadSavedInspectRooms());
+  }, []);
 
   const handleMoveInFrame = useCallback((dataUrl: string) => {
     setMoveInFrames((prev) => [
@@ -50,29 +69,32 @@ export default function MoveOutPage() {
     setLoading(true);
     setError(null);
     try {
-      const [inInspect, outInspect] = await Promise.all([
-        postInspect({
+      const outInspect = await postInspect({
+        room: "move-out",
+        frames: moveOutFrames.map((f) => f.dataUrl),
+        narration: narration || undefined,
+      });
+
+      let inData: any = null;
+      if (moveInFrames.length > 0) {
+        const inInspect = await postInspect({
           room: "move-in",
           frames: moveInFrames.map((f) => f.dataUrl),
           narration: narration || undefined,
-        }),
-        postInspect({
-          room: "move-out",
-          frames: moveOutFrames.map((f) => f.dataUrl),
-          narration: narration || undefined,
-        }),
-      ]);
+        });
+        inData = inInspect.result?.data ?? inInspect.result;
+      }
 
-      const inData = inInspect.result?.data ?? inInspect.result;
       const outData = outInspect.result?.data ?? outInspect.result;
 
       const moveInRecord = {
-        room: inData?.room || "move-in",
+        room: inData?.room || (skipMoveIn ? "skipped" : "move-in"),
         defects: inData?.defects || [],
         frames: moveInFrames.map((f, idx) => ({
           frame_id: `frame_${idx}`,
           timestamp: f.timestamp,
         })),
+        ...(skipMoveIn ? { note: "No move-in photos — weaker comparison" } : {}),
       };
 
       const moveOutRecord = {
@@ -116,14 +138,12 @@ export default function MoveOutPage() {
     }
   };
 
-  const moveOutLocked = moveInFrames.length === 0;
+  const moveOutLocked = moveInFrames.length === 0 && !skipMoveIn;
 
   return (
-    <AuthGate>
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       {/* Page header */}
       <div className="space-y-1">
-        <span className="text-xs font-mono font-semibold text-[var(--accent-brass)]">03</span>
         <h1 className="text-2xl font-bold text-[var(--ink-primary)]">
           {t("moveoutTitle")}
         </h1>
@@ -243,18 +263,33 @@ export default function MoveOutPage() {
         className="kg-animate-pop rounded-2xl border border-[var(--border-hairline)] bg-white p-5 space-y-4 shadow-sm"
       >
         {/* Step label inside panel */}
-        <div className="flex items-center gap-2 pb-1 border-b border-[var(--border-hairline)]">
-          <span className="text-xs font-semibold text-[var(--accent-brass)]">
-            {t("stepOf2", { step: stage === "movein" ? "1" : "2" })}
-          </span>
-          <span className="text-xs text-[var(--ink-muted)]">—</span>
-          <span className="text-xs font-medium text-[var(--ink-primary)]">
+        <div className="pb-1 border-b border-[var(--border-hairline)]">
+          <span className="text-sm font-semibold text-[var(--ink-primary)]">
             {stage === "movein" ? t("moveInRecord") : t("moveOutRecord")}
           </span>
         </div>
 
         {stage === "movein" ? (
           <>
+            {/* Saved rooms from previous inspection */}
+            {savedRooms.length > 0 && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+                <span className="font-semibold">Rooms from your inspection: </span>
+                {savedRooms.join(", ")} — your move-in photos are already saved.
+              </div>
+            )}
+
+            {/* Skip escape */}
+            {!skipMoveIn && moveInFrames.length === 0 && (
+              <button
+                type="button"
+                onClick={() => { setSkipMoveIn(true); setStage("moveout"); }}
+                className="text-xs text-[var(--ink-muted)] underline underline-offset-2 hover:text-[var(--ink-primary)] transition-colors"
+              >
+                I don&apos;t have move-in photos — continue anyway (weaker report)
+              </button>
+            )}
+
             <CameraFrame onFrameCaptured={handleMoveInFrame} />
             {moveInFrames.length > 0 && (
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800">
@@ -272,10 +307,10 @@ export default function MoveOutPage() {
               </div>
               <Button
                 onClick={submitMoveIn}
-                disabled={moveInFrames.length === 0}
+                disabled={moveInFrames.length === 0 && !skipMoveIn}
                 className="flex-1 h-12 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-medium disabled:opacity-50"
               >
-                {moveInFrames.length === 0
+                {moveInFrames.length === 0 && !skipMoveIn
                   ? t("capturePhotosFirst")
                   : t("continueToMoveOut")}
               </Button>
@@ -341,6 +376,5 @@ export default function MoveOutPage() {
         </section>
       )}
     </div>
-    </AuthGate>
   );
 }

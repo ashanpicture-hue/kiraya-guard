@@ -11,9 +11,10 @@ interface ListenButtonProps {
   text: string;
   lang?: string;
   className?: string;
+  label?: string;
 }
 
-export function ListenButton({ text, lang, className }: ListenButtonProps) {
+export function ListenButton({ text, lang, className, label }: ListenButtonProps) {
   const t = useTranslations();
   const [speaking, setSpeaking] = useState(false);
 
@@ -42,12 +43,16 @@ export function ListenButton({ text, lang, className }: ListenButtonProps) {
   return (
     <Button
       type="button"
-      aria-label={t("listen")}
+      aria-label={label || t("listen")}
       aria-pressed={speaking}
       onClick={toggle}
-      className={cn("h-12 w-12 rounded-full", className)}
+      className={cn(
+        label ? "h-11 px-3.5 rounded-xl gap-2" : "h-12 w-12 rounded-full",
+        className
+      )}
     >
-      {speaking ? <SpeakerOff className="h-5 w-5" /> : <Speaker className="h-5 w-5" />}
+      {speaking ? <SpeakerOff className="h-6 w-6 shrink-0" /> : <Speaker className="h-6 w-6 shrink-0" />}
+      {label && <span className="text-sm font-semibold">{speaking ? "Stop" : label}</span>}
     </Button>
   );
 }

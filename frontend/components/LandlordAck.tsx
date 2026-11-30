@@ -37,6 +37,42 @@ function formatPKR(val: number | string | undefined): string {
   return `PKR ${n.toLocaleString("en-PK")}`;
 }
 
+function ClauseWithComment({ clause }: { clause: FlaggedClause }) {
+  const [showComment, setShowComment] = useState(false);
+  const [comment, setComment] = useState("");
+  return (
+    <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+      {(clause.text || clause.source_quote) && (
+        <p className="text-xs font-medium text-[var(--ink-primary)]">
+          &ldquo;{clause.text || clause.source_quote}&rdquo;
+        </p>
+      )}
+      {clause.concern && (
+        <p className="text-xs text-amber-900">{clause.concern}</p>
+      )}
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => setShowComment((v) => !v)}
+          className="text-[11px] font-semibold text-amber-700 hover:text-amber-900 underline underline-offset-2 cursor-pointer"
+        >
+          {showComment ? "Hide comment" : "Comment on this clause"}
+        </button>
+        {comment && <span className="text-[10px] text-amber-600 font-medium">Comment saved</span>}
+      </div>
+      {showComment && (
+        <textarea
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          rows={2}
+          placeholder="Your comment on this clause…"
+          className="w-full rounded-lg border border-amber-200 bg-white p-2 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"
+        />
+      )}
+    </div>
+  );
+}
+
 export function LandlordAck({
   caseId,
   aiSummary,
@@ -49,6 +85,9 @@ export function LandlordAck({
   const t = useTranslations();
   const [showCorrection, setShowCorrection] = useState(false);
   const [note, setNote] = useState("");
+  const [landlordName, setLandlordName] = useState("");
+  const [landlordPhone, setLandlordPhone] = useState("");
+  const [decision, setDecision] = useState<"agree" | "changes" | "disagree" | null>(null);
 
   const shortRef = caseId.length > 8 ? caseId.slice(-8).toUpperCase() : caseId.toUpperCase();
   const hasSummary =
@@ -116,16 +155,7 @@ export function LandlordAck({
                   Flagged Clauses ({aiSummary.flagged_clauses.length})
                 </div>
                 {aiSummary.flagged_clauses.map((clause, idx) => (
-                  <div key={idx} className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-1">
-                    {(clause.text || clause.source_quote) && (
-                      <p className="text-xs font-medium text-[var(--ink-primary)]">
-                        &ldquo;{clause.text || clause.source_quote}&rdquo;
-                      </p>
-                    )}
-                    {clause.concern && (
-                      <p className="text-xs text-amber-900">{clause.concern}</p>
-                    )}
-                  </div>
+                  <ClauseWithComment key={idx} clause={clause} />
                 ))}
               </div>
             )}
@@ -210,6 +240,27 @@ export function LandlordAck({
         </div>
       ) : (
         <div className="space-y-3">
+          {/* Landlord identity */}
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-white p-4 space-y-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Your details (optional but recommended)</div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input
+                type="text"
+                placeholder="Your name"
+                value={landlordName}
+                onChange={(e) => setLandlordName(e.target.value)}
+                className="h-11 rounded-lg border border-[var(--border-hairline)] bg-[#fbf9f5] px-3 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent-emerald)]"
+              />
+              <input
+                type="tel"
+                placeholder="Phone number"
+                value={landlordPhone}
+                onChange={(e) => setLandlordPhone(e.target.value)}
+                className="h-11 rounded-lg border border-[var(--border-hairline)] bg-[#fbf9f5] px-3 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent-emerald)]"
+              />
+            </div>
+          </div>
+
           {/* Optional correction / AI mistake report */}
           <div className="rounded-xl border border-[var(--border-hairline)] bg-white p-4 space-y-2.5">
             <button
@@ -231,17 +282,75 @@ export function LandlordAck({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onConfirm(note.trim() || undefined)}
-            className="kg-press w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-xl bg-[var(--accent-emerald)] text-white text-base font-bold shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer"
-          >
-            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-            {note.trim() ? "Submit correction & confirm" : "I confirm — both parties agree"}
-          </button>
-          <p className="text-center text-xs text-[var(--ink-muted)]">
-            By clicking, you confirm you have read and understood the above.
-          </p>
+          {/* Three-way decision */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setDecision("agree")}
+              className={cn(
+                "flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 text-xs font-semibold transition-all cursor-pointer",
+                decision === "agree"
+                  ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                  : "border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] hover:border-emerald-300 hover:bg-emerald-50/50"
+              )}
+            >
+              <span className="text-lg">✓</span>
+              Agree
+            </button>
+            <button
+              type="button"
+              onClick={() => { setDecision("changes"); setShowCorrection(true); }}
+              className={cn(
+                "flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 text-xs font-semibold transition-all cursor-pointer",
+                decision === "changes"
+                  ? "border-amber-500 bg-amber-50 text-amber-800"
+                  : "border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] hover:border-amber-300 hover:bg-amber-50/50"
+              )}
+            >
+              <span className="text-lg">✎</span>
+              Request Changes
+            </button>
+            <button
+              type="button"
+              onClick={() => setDecision("disagree")}
+              className={cn(
+                "flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 text-xs font-semibold transition-all cursor-pointer",
+                decision === "disagree"
+                  ? "border-red-400 bg-red-50 text-red-800"
+                  : "border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] hover:border-red-200 hover:bg-red-50/50"
+              )}
+            >
+              <span className="text-lg">✕</span>
+              Disagree
+            </button>
+          </div>
+
+          {decision && (
+            <button
+              type="button"
+              onClick={() => onConfirm(
+                [
+                  note.trim() ? `Note: ${note.trim()}` : "",
+                  landlordName ? `Landlord: ${landlordName}` : "",
+                  landlordPhone ? `Phone: ${landlordPhone}` : "",
+                  `Decision: ${decision}`,
+                ].filter(Boolean).join(" | ") || undefined
+              )}
+              className="kg-press w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-xl bg-[var(--accent-emerald)] text-white text-base font-bold shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer"
+            >
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              {decision === "agree"
+                ? "Confirm — I agree to these terms"
+                : decision === "changes"
+                ? "Submit requested changes"
+                : "Record disagreement"}
+            </button>
+          )}
+          {!decision && (
+            <p className="text-center text-xs text-[var(--ink-muted)]">
+              Select your decision above to continue.
+            </p>
+          )}
         </div>
       )}
     </div>

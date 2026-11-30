@@ -11,9 +11,10 @@ import { cn } from "@/lib/utils";
 interface MicButtonProps {
   onResult?: (transcript: string) => void;
   className?: string;
+  label?: string;
 }
 
-export function MicButton({ onResult, className }: MicButtonProps) {
+export function MicButton({ onResult, className, label }: MicButtonProps) {
   const t = useTranslations();
   const [listening, setListening] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
@@ -48,12 +49,17 @@ export function MicButton({ onResult, className }: MicButtonProps) {
 
   return (
     <Button
-      aria-label={t("mic")}
+      type="button"
+      aria-label={label || t("mic")}
       onClick={toggle}
-      className={cn("h-16 w-16 rounded-full", className)}
+      className={cn(
+        label ? "h-12 px-4 rounded-xl gap-2" : "h-14 w-14 rounded-full",
+        className
+      )}
       style={{ background: listening ? "#ef4444" : undefined }}
     >
-      {listening ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+      {listening ? <MicOff className="h-6 w-6 shrink-0" /> : <Mic className="h-6 w-6 shrink-0" />}
+      {label && <span className="text-sm font-semibold">{listening ? "Listening…" : label}</span>}
     </Button>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -18,6 +19,43 @@ export function AppHeader() {
   const t = useTranslations();
   const pathname = usePathname();
   const { locale, toggleLocale } = useAppLocale();
+  const isAckPage = pathname?.startsWith("/ack");
+
+  const [tracker, setTracker] = useState({
+    deposit: "PKR 120,000",
+    agreementDone: false,
+    roomsDone: 0,
+    landlordAck: false,
+  });
+
+  useEffect(() => {
+    const readTracker = () => {
+      try {
+        const rawCases = localStorage.getItem("kg_cases");
+        const cases: any[] = rawCases ? JSON.parse(rawCases) : [];
+        let agreementDone = false;
+        let roomsDone = 0;
+        let landlordAck = false;
+        let deposit = localStorage.getItem("kg_deposit_amount") || "PKR 120,000";
+
+        for (const c of cases) {
+          const detailRaw = localStorage.getItem(`kg_case_${c.id}`);
+          const detail = detailRaw ? JSON.parse(detailRaw) : null;
+          if (detail?.endpoint === "/agreement" && detail?.result) {
+            agreementDone = true;
+            const dep = detail.result?.data?.deposit || detail.result?.deposit;
+            if (dep && typeof dep === "string") deposit = dep;
+          }
+          if (detail?.endpoint === "/inspect") roomsDone += 1;
+          if (detail?.acknowledged) landlordAck = true;
+        }
+        setTracker({ deposit, agreementDone, roomsDone: Math.min(roomsDone, 6), landlordAck });
+      } catch {}
+    };
+    readTracker();
+    window.addEventListener("storage", readTracker);
+    return () => window.removeEventListener("storage", readTracker);
+  }, [pathname]);
 
   const navItems = [
     { href: "/", label: t("home"), icon: Home },
@@ -27,22 +65,89 @@ export function AppHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-paper)]/95 backdrop-blur-md print:hidden">
-      <div className="max-w-3xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
-        <Link
-          href="/"
-          className="flex items-center gap-2 group min-h-[44px] rounded-lg px-1 shrink-0"
-        >
-          <div className="h-9 w-9 rounded-lg bg-[var(--accent-emerald)] text-[#fbf9f5] flex items-center justify-center shadow-sm group-hover:bg-[var(--accent-emerald-hover)] transition-colors shrink-0">
-            <ShieldCheck className="h-5 w-5 text-[#e6c280]" aria-hidden="true" />
-          </div>
-          <span className="font-bold text-base sm:text-lg tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
-            {t("appName")}
-          </span>
-        </Link>
+    <>
+      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-paper)]/95 backdrop-blur-md print:hidden">
+        <div className="max-w-3xl mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+          <Link
+            href={isAckPage ? "#" : "/"}
+            className="flex items-center gap-2 group min-h-[44px] rounded-lg px-1 shrink-0"
+          >
+            <div className="h-9 w-9 rounded-lg bg-[var(--accent-emerald)] text-[#fbf9f5] flex items-center justify-center shadow-sm group-hover:bg-[var(--accent-emerald-hover)] transition-colors shrink-0">
+              <ShieldCheck className="h-5 w-5 text-[#e6c280]" aria-hidden="true" />
+            </div>
+            <span className="font-bold text-base sm:text-lg tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
+              {t("appName")}
+            </span>
+          </Link>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end">
-          <nav aria-label="Main navigation" className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
+          <div className="flex items-center gap-2">
+            {!isAckPage && (
+              <nav aria-label="Main navigation" className="hidden sm:flex items-center gap-1">
+                {navItems.map((item) => {
+                  const active = pathname === item.href;
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0",
+                        active
+                          ? "bg-[var(--accent-emerald)] text-white shadow-sm"
+                          : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-black/5"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleLocale}
+              aria-label={locale === "ur" ? "Switch language to English" : "زبان اردو میں تبدیل کریں"}
+              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-sm font-semibold text-[var(--ink-primary)] hover:bg-black/5 transition-colors whitespace-nowrap cursor-pointer shrink-0"
+            >
+              <Languages className="h-4 w-4 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
+              <span>{t("switchLanguage")}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Deposit Tracker strip (hidden on standalone landlord ack page) */}
+        {!isAckPage && (
+          <div className="border-t border-[var(--border-hairline)] bg-[#f7f4ec] px-3 py-1.5">
+            <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="font-semibold text-[var(--ink-primary)]">
+                {tracker.deposit}
+              </span>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className={tracker.agreementDone ? "text-[var(--accent-emerald)] font-semibold" : "text-[var(--ink-muted)]"}>
+                  {t("agreement")} {tracker.agreementDone ? "✓" : "○"}
+                </span>
+                <span className={tracker.roomsDone > 0 ? "text-[var(--accent-emerald)] font-semibold" : "text-[var(--ink-muted)]"}>
+                  {tracker.roomsDone}/6 {t("roomsInspected")}
+                </span>
+                <span className={tracker.landlordAck ? "text-[var(--accent-emerald)] font-semibold" : "text-amber-700 font-medium"}>
+                  {tracker.landlordAck ? "Landlord ✓" : "Landlord pending"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Mobile Bottom Navigation Bar (360px friendly) */}
+      {!isAckPage && (
+        <nav
+          aria-label="Mobile navigation"
+          className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-hairline)] bg-white/95 backdrop-blur-md print:hidden"
+        >
+          <div className="grid grid-cols-4 h-16">
             {navItems.map((item) => {
               const active = pathname === item.href;
               const Icon = item.icon;
@@ -52,34 +157,20 @@ export function AppHeader() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0",
+                    "flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors",
                     active
-                      ? "bg-[var(--accent-emerald)] text-white shadow-sm"
-                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-black/5"
+                      ? "text-[var(--accent-emerald)]"
+                      : "text-[var(--ink-muted)]"
                   )}
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <span className="truncate max-w-[76px]">{item.label}</span>
                 </Link>
               );
             })}
-          </nav>
-
-          <button
-            type="button"
-            onClick={toggleLocale}
-            aria-label={
-              locale === "ur"
-                ? "Switch language to English"
-                : "زبان اردو میں تبدیل کریں"
-            }
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs sm:text-sm font-semibold text-[var(--ink-primary)] hover:bg-black/5 transition-colors whitespace-nowrap cursor-pointer shrink-0"
-          >
-            <Languages className="h-4 w-4 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
-            <span>{t("switchLanguage")}</span>
-          </button>
-        </div>
-      </div>
-    </header>
+          </div>
+        </nav>
+      )}
+    </>
   );
 }

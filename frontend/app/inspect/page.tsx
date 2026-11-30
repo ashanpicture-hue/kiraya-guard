@@ -10,7 +10,6 @@ import { CameraFrame } from "@/components/CameraFrame";
 import { DefectList } from "@/components/DefectList";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { ScanGateOverlay } from "@/components/MotionEffects";
-import { AuthGate } from "@/components/AuthGate";
 import { CheckCircle2, ShieldCheck, ArrowRight } from "@/components/icons";
 import { postInspect, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -136,7 +135,6 @@ export default function InspectPage() {
   };
 
   return (
-    <AuthGate>
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       <JourneyStepper currentStep={2} />
 
@@ -270,7 +268,7 @@ export default function InspectPage() {
         </div>
 
         {/* Submit + Disabled Reason */}
-        <div className="space-y-2 pt-1">
+        <div className="space-y-2 pt-1 sticky bottom-4 z-10">
           {missingReason && !loading && (
             <p className="text-center text-xs text-[var(--ink-muted)]">{missingReason}</p>
           )}
@@ -280,7 +278,11 @@ export default function InspectPage() {
             className="w-full h-12 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-bold disabled:opacity-50 disabled:cursor-not-allowed"
             aria-label={t("submit")}
           >
-            {loading ? t("analyzingRoomPhotos") : t("saveRoomInspection", { room: activeRoom || t("roomName") })}
+            {loading
+              ? t("analyzingRoomPhotos")
+              : !activeRoom
+              ? t("selectRoomFirst")
+              : t("saveRoomInspection", { room: activeRoom })}
           </Button>
         </div>
       </div>
@@ -297,6 +299,26 @@ export default function InspectPage() {
       {error && (
         <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800">
           {error}
+        </div>
+      )}
+
+      {/* Completed rooms strip */}
+      {inspectedRooms.length > 0 && (
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+            Inspected rooms
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {inspectedRooms.map((r) => (
+              <span
+                key={r}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800"
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                {r} ✓
+              </span>
+            ))}
+          </div>
         </div>
       )}
 
@@ -334,6 +356,5 @@ export default function InspectPage() {
         </section>
       )}
     </div>
-    </AuthGate>
   );
 }

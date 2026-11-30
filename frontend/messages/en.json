@@ -181,5 +181,10 @@
   "capturePhotosFirst": "Capture photos first",
   "continueToMoveOut": "Continue to Move-out",
   "captureMoveOutPhotosFirst": "Capture move-out photos first",
-  "speakByVoice": "Tell us by voice"
+  "speakByVoice": "Tell us by voice",
+  "selectRoomFirst": "Select a room to continue",
+  "inspectedRoomsStrip": "Inspected rooms",
+  "sampleTeaserTitle": "See what a scan looks like",
+  "sampleTeaserDesc": "3 risky clauses found, explained in Urdu — try a sample agreement",
+  "trySample": "Try sample"
 }
