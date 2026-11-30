@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ShieldCheck, CheckCircle2 } from "@/components/icons";
+import { LottiePlayer } from "@/components/LottiePlayer";
 import { cn } from "@/lib/utils";
 
 interface FlaggedClause {
@@ -216,7 +217,7 @@ export function LandlordAck({
       {/* CTA or confirmed state */}
       {acknowledged ? (
         <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-5 flex flex-col items-center text-center gap-3">
-          <CheckCircle2 className="h-10 w-10 text-emerald-600" aria-hidden="true" />
+          <LottiePlayer src="/lottie/success-check.json" loop={false} className="h-12 w-12" />
           <div>
             <div className="font-bold text-emerald-900 text-base">{t("acknowledged")}</div>
             {acknowledgedAt && (

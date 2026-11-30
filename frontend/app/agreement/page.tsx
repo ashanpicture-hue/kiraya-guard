@@ -10,6 +10,7 @@ import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { streamAgreement, saveCaseLocally } from "@/lib/api";
 import { downscaleImage } from "@/lib/utils";
 import { CheckCircle2 } from "@/components/icons";
+import { LottiePlayer } from "@/components/LottiePlayer";
 import { cn } from "@/lib/utils";
 
 function UploadIcon({ className }: { className?: string }) {
@@ -358,9 +359,12 @@ export default function AgreementPage() {
       {/* Sample teaser — only shown before first scan */}
       {!result && !loading && (
         <div className="rounded-xl border border-[var(--accent-brass)]/30 bg-[#fdf8ee] px-4 py-3 flex items-center justify-between gap-3">
-          <div className="space-y-0.5 min-w-0">
-            <div className="text-xs font-semibold text-[var(--ink-primary)]">See what a scan looks like</div>
-            <p className="text-xs text-[var(--ink-muted)]">3 risky clauses found, explained in Urdu — try a sample agreement</p>
+          <div className="flex items-center gap-3 min-w-0">
+            <LottiePlayer src="/lottie/scan-doc.json" className="h-10 w-10" />
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs font-semibold text-[var(--ink-primary)]">See what a scan looks like</div>
+              <p className="text-xs text-[var(--ink-muted)]">3 risky clauses found, explained in Urdu — try a sample agreement</p>
+            </div>
           </div>
           <a
             href="/agreement?sample=1"
