@@ -25,6 +25,7 @@ interface LandlordAckProps {
   caseId: string;
   aiSummary?: AgreementSummary | null;
   imageUrls?: string[];
+  shareUrl?: string | null;
   onConfirm: (landlordNote?: string) => void;
   acknowledged?: boolean;
   acknowledgedAt?: string;
@@ -79,6 +80,7 @@ export function LandlordAck({
   caseId,
   aiSummary,
   imageUrls = [],
+  shareUrl,
   onConfirm,
   acknowledged,
   acknowledgedAt,
@@ -272,9 +274,22 @@ export function LandlordAck({
         </div>
       ) : (
         <div className="space-y-3">
-          {/* Landlord identity */}
+          {/* Landlord Info */}
           <div className="rounded-xl border border-[var(--border-hairline)] bg-white p-4 space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Your details (optional but recommended)</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Landlord Info</div>
+              {shareUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(shareUrl);
+                  }}
+                  className="text-xs font-semibold text-[var(--accent-emerald)] hover:underline cursor-pointer"
+                >
+                  Copy Landlord Review Link
+                </button>
+              )}
+            </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <input
                 type="text"

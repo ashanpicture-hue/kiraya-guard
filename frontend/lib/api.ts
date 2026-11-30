@@ -87,10 +87,11 @@ export async function getCases(): Promise<{ cases: CaseSummary[] }> {
   return res.json();
 }
 
-export async function getCase(caseId: string): Promise<any> {
-  const res = await loggedFetch(`${API_URL}/cases/${encodeURIComponent(caseId)}`, {
+export async function getCase(caseId: string, shareToken?: string | null): Promise<any> {
+  const qs = shareToken ? `?token=${encodeURIComponent(shareToken)}` : "";
+  const res = await loggedFetch(`${API_URL}/cases/${encodeURIComponent(caseId)}${qs}`, {
     cache: "no-store",
-    headers: { ...authHeaders() },
+    headers: shareToken ? {} : { ...authHeaders() },
   });
   if (!res.ok) throw new Error(await parseError(res, "Failed to load case"));
   return res.json();
@@ -98,18 +99,23 @@ export async function getCase(caseId: string): Promise<any> {
 
 export async function ackCase(
   caseId: string,
-  landlordNote?: string
+  landlordNote?: string,
+  shareToken?: string | null
 ): Promise<{
   case_id: string;
   acknowledged: boolean;
   acknowledged_at: string;
   landlord_note?: string | null;
 }> {
+  const qs = shareToken ? `?token=${encodeURIComponent(shareToken)}` : "";
   const res = await loggedFetch(
-    `${API_URL}/cases/${encodeURIComponent(caseId)}/ack`,
+    `${API_URL}/cases/${encodeURIComponent(caseId)}/ack${qs}`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders() },
+      headers: {
+        "Content-Type": "application/json",
+        ...(shareToken ? {} : authHeaders()),
+      },
       body: JSON.stringify(landlordNote ? { landlord_note: landlordNote } : {}),
     }
   );

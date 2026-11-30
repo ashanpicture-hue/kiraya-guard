@@ -63,6 +63,8 @@ _IN_MEMORY_CASES: Dict[str, Dict[str, Any]] = {}
 def _write_case(case_id: str, data: Dict[str, Any]) -> None:
     data["case_id"] = case_id
     data["server_timestamp"] = datetime.now(timezone.utc).isoformat()
+    if not data.get("share_token"):
+        data["share_token"] = uuid.uuid4().hex
     _IN_MEMORY_CASES[case_id] = data        # hot L1 cache
     saved = save_case_db(case_id, data)     # durable Supabase write
     if not saved:
@@ -378,12 +380,17 @@ async def list_cases(request: Request):
 
 
 @app.get("/cases/{case_id}")
-async def get_case(case_id: str, request: Request):
-    user = _require_auth(request)
-    user_id = user.get("sub")
+async def get_case(case_id: str, request: Request, token: Optional[str] = None):
     case = _read_case(case_id)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
+
+    # Allow landlord access via valid share_token
+    if token and case.get("share_token") and token == case.get("share_token"):
+        return case
+
+    user = _require_auth(request)
+    user_id = user.get("sub")
     owner = case.get("user_id")
     if owner is not None and owner != user_id:
         raise HTTPException(status_code=403, detail="Access denied")
@@ -398,17 +405,25 @@ class AckRequest(BaseModel):
 
 
 @app.post("/cases/{case_id}/ack")
-async def acknowledge_case(case_id: str, request: Request, body: Optional[AckRequest] = None):
-    user = _require_auth(request)
-    user_id = user.get("sub")
+async def acknowledge_case(
+    case_id: str,
+    request: Request,
+    body: Optional[AckRequest] = None,
+    token: Optional[str] = None,
+):
     case = _read_case(case_id)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
-    owner = case.get("user_id")
-    if owner is not None and owner != user_id:
-        raise HTTPException(status_code=403, detail="Access denied")
-    if owner is None and user_id:
-        case["user_id"] = user_id
+
+    is_shared = bool(token and case.get("share_token") and token == case.get("share_token"))
+    if not is_shared:
+        user = _require_auth(request)
+        user_id = user.get("sub")
+        owner = case.get("user_id")
+        if owner is not None and owner != user_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        if owner is None and user_id:
+            case["user_id"] = user_id
     acknowledged_at = datetime.now(timezone.utc).isoformat()
     case["acknowledged"] = True
     case["acknowledged_at"] = acknowledged_at
