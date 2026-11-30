@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
+import { AuthGate } from "@/components/AuthGate";
 import { LandlordAck } from "@/components/LandlordAck";
 import { ackCase, getCase } from "@/lib/api";
 
@@ -79,17 +80,19 @@ export default function AckPage() {
   if (loading) return <div className="p-4">{t("loading")}</div>;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 rtl:pl-4 ltr:pr-4">
-      <div className="max-w-2xl mx-auto">
-        <LandlordAck
-          caseId={caseId}
-          aiSummary={aiSummary}
-          onConfirm={handleConfirm}
-          acknowledged={acknowledged}
-          acknowledgedAt={acknowledgedAt}
-          savedNote={savedNote}
-        />
+    <AuthGate>
+      <div className="min-h-screen bg-gray-50 p-4 rtl:pl-4 ltr:pr-4">
+        <div className="max-w-2xl mx-auto">
+          <LandlordAck
+            caseId={caseId}
+            aiSummary={aiSummary}
+            onConfirm={handleConfirm}
+            acknowledged={acknowledged}
+            acknowledgedAt={acknowledgedAt}
+            savedNote={savedNote}
+          />
+        </div>
       </div>
-    </div>
+    </AuthGate>
   );
 }

@@ -281,6 +281,14 @@ def _require_auth(request: Request) -> dict:
     return _verify_bearer(token)
 
 
+def _optional_auth(request: Request) -> Optional[dict]:
+    """Return verified user payload if Bearer token is present, else None."""
+    token = _extract_bearer(request)
+    if not token:
+        return None
+    return _verify_bearer(token)
+
+
 async def _guard_ai_request(
     request: Request,
     turnstile_token: Optional[str] = None,
@@ -363,8 +371,12 @@ async def get_case(case_id: str, request: Request):
     case = _read_case(case_id)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
-    if case.get("user_id") != user_id:
+    owner = case.get("user_id")
+    if owner is not None and owner != user_id:
         raise HTTPException(status_code=403, detail="Access denied")
+    if owner is None and user_id:
+        case["user_id"] = user_id
+        _write_case(case_id, case)
     return case
 
 
@@ -379,8 +391,11 @@ async def acknowledge_case(case_id: str, request: Request, body: Optional[AckReq
     case = _read_case(case_id)
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
-    if case.get("user_id") != user_id:
+    owner = case.get("user_id")
+    if owner is not None and owner != user_id:
         raise HTTPException(status_code=403, detail="Access denied")
+    if owner is None and user_id:
+        case["user_id"] = user_id
     acknowledged_at = datetime.now(timezone.utc).isoformat()
     case["acknowledged"] = True
     case["acknowledged_at"] = acknowledged_at
@@ -421,8 +436,10 @@ async def agreement(req: AgreementRequest, request: Request):
         source_material,
     )
 
+    user = _optional_auth(request)
     case_id = str(uuid.uuid4())
     _write_case(case_id, {
+        "user_id": user.get("sub") if user else None,
         "endpoint": "/agreement",
         "request": _safe_request_dump(req.model_dump()),
         "result": checked,
@@ -594,6 +611,7 @@ async def agreement_stream(req: AgreementRequest, request: Request):
     if not (req.agreement_text and req.agreement_text.strip()) and not req.image_base64:
         raise HTTPException(status_code=400, detail="Provide agreement_text or image_base64")
 
+    user = _optional_auth(request)
     source_material = {"agreement_text": req.agreement_text or ""}
     return _stream_pipeline(
         request,
@@ -601,6 +619,7 @@ async def agreement_stream(req: AgreementRequest, request: Request):
         lambda: run_agreement_agent_async(req.agreement_text, req.image_base64),
         source_material,
         _safe_request_dump(req.model_dump()),
+        user_id=user.get("sub") if user else None,
     )
 
 
