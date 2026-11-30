@@ -62,7 +62,11 @@ def upload_base64_image(
         )
         if _TIGRIS_PUBLIC_URL:
             return f"{_TIGRIS_PUBLIC_URL.rstrip('/')}/{key}"
-        return key
+        return client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": _TIGRIS_BUCKET, "Key": key},
+            ExpiresIn=604800,
+        )
     except Exception as exc:
         logger.warning("Tigris upload failed: %s", exc)
         return None

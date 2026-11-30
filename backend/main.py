@@ -340,17 +340,16 @@ def _safe_request_dump(req_dict: dict) -> dict:
     return safe
 
 
-def _upload_case_images(images: list[str], user_id: Optional[str], prefix: str) -> list[str]:
-    """Upload base64 images to Tigris/R2 and return the resulting URLs/keys."""
+async def _upload_case_images(images: list[str], user_id: Optional[str], prefix: str) -> list[str]:
+    """Upload base64 images concurrently to Tigris/R2 and return the resulting URLs."""
+    valid = [img for img in images if img]
+    if not valid:
+        return []
     owner = user_id or "guest"
-    urls: list[str] = []
-    for img in images:
-        if not img:
-            continue
-        url = upload_base64_image(img, owner, prefix=prefix)
-        if url:
-            urls.append(url)
-    return urls
+    results = await asyncio.gather(
+        *(asyncio.to_thread(upload_base64_image, img, owner, prefix=prefix) for img in valid)
+    )
+    return [url for url in results if url]
 
 
 # ---------------------------------------------------------------------------
@@ -452,8 +451,8 @@ async def agreement(req: AgreementRequest, request: Request):
 
     user = _optional_auth(request)
     uid = user.get("sub") if user else None
-    image_urls = await asyncio.to_thread(
-        _upload_case_images, [req.image_base64] if req.image_base64 else [], uid, "agreements"
+    image_urls = await _upload_case_images(
+        [req.image_base64] if req.image_base64 else [], uid, "agreements"
     )
     case_id = str(uuid.uuid4())
     _write_case(case_id, {
@@ -482,8 +481,8 @@ async def inspect(req: InspectRequest, request: Request):
         source_material,
     )
 
-    image_urls = await asyncio.to_thread(
-        _upload_case_images, req.frames, user.get("sub"), "inspections"
+    image_urls = await _upload_case_images(
+        req.frames, user.get("sub"), "inspections"
     )
     case_id = str(uuid.uuid4())
     _write_case(case_id, {
@@ -555,6 +554,8 @@ def _stream_pipeline(
     source_material: dict,
     request_dump: dict,
     user_id: Optional[str] = None,
+    images_to_upload: Optional[list[str]] = None,
+    image_prefix: str = "uploads",
 ):
     async def event_generator():
         t0 = time.perf_counter()
@@ -587,12 +588,16 @@ def _stream_pipeline(
             yield _sse_event("stage", {"stage": "checking", "message": "Verifying results…"})
             checked = await asyncio.to_thread(run_checker, agent_output, source_material)
 
+            image_urls = await _upload_case_images(
+                images_to_upload or [], user_id, image_prefix
+            )
             case_id = str(uuid.uuid4())
             _write_case(
                 case_id,
                 {
                     "user_id": user_id,
                     "endpoint": endpoint,
+                    "image_urls": image_urls,
                     "request": request_dump,
                     "result": checked,
                 },
@@ -643,6 +648,8 @@ async def agreement_stream(req: AgreementRequest, request: Request):
         source_material,
         _safe_request_dump(req.model_dump()),
         user_id=user.get("sub") if user else None,
+        images_to_upload=[req.image_base64] if req.image_base64 else [],
+        image_prefix="agreements",
     )
 
 
@@ -659,6 +666,8 @@ async def inspect_stream(req: InspectRequest, request: Request):
         source_material,
         _safe_request_dump(req.model_dump()),
         user_id=user.get("sub"),
+        images_to_upload=req.frames,
+        image_prefix="inspections",
     )
 
 
