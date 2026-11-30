@@ -15,6 +15,7 @@ export default function AckPage() {
   const [acknowledgedAt, setAcknowledgedAt] = useState<string | undefined>(undefined);
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [aiSummary, setAiSummary] = useState<any>(null);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export default function AckPage() {
         const remote = await getCase(caseId);
         if (!mounted) return;
         setAiSummary(remote.result?.data ?? remote.result ?? null);
+        setImageUrls(Array.isArray(remote.image_urls) ? remote.image_urls : []);
         setAcknowledged(!!remote.acknowledged);
         setAcknowledgedAt(remote.acknowledged_at || undefined);
         setSavedNote(remote.landlord_note || null);
@@ -86,6 +88,7 @@ export default function AckPage() {
           <LandlordAck
             caseId={caseId}
             aiSummary={aiSummary}
+            imageUrls={imageUrls}
             onConfirm={handleConfirm}
             acknowledged={acknowledged}
             acknowledgedAt={acknowledgedAt}

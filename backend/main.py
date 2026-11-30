@@ -22,6 +22,7 @@ from agents.inspector_agent import run_inspector_agent
 from agents.advocate_agent import run_advocate_agent
 from agents.checker_agent import run_checker
 from services.supabase_client import save_case_db, get_case_db, list_cases_db
+from services.r2_storage import upload_base64_image
 
 load_dotenv()
 
@@ -339,6 +340,19 @@ def _safe_request_dump(req_dict: dict) -> dict:
     return safe
 
 
+def _upload_case_images(images: list[str], user_id: Optional[str], prefix: str) -> list[str]:
+    """Upload base64 images to Tigris/R2 and return the resulting URLs/keys."""
+    owner = user_id or "guest"
+    urls: list[str] = []
+    for img in images:
+        if not img:
+            continue
+        url = upload_base64_image(img, owner, prefix=prefix)
+        if url:
+            urls.append(url)
+    return urls
+
+
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
@@ -437,10 +451,15 @@ async def agreement(req: AgreementRequest, request: Request):
     )
 
     user = _optional_auth(request)
+    uid = user.get("sub") if user else None
+    image_urls = await asyncio.to_thread(
+        _upload_case_images, [req.image_base64] if req.image_base64 else [], uid, "agreements"
+    )
     case_id = str(uuid.uuid4())
     _write_case(case_id, {
-        "user_id": user.get("sub") if user else None,
+        "user_id": uid,
         "endpoint": "/agreement",
+        "image_urls": image_urls,
         "request": _safe_request_dump(req.model_dump()),
         "result": checked,
     })
@@ -463,10 +482,14 @@ async def inspect(req: InspectRequest, request: Request):
         source_material,
     )
 
+    image_urls = await asyncio.to_thread(
+        _upload_case_images, req.frames, user.get("sub"), "inspections"
+    )
     case_id = str(uuid.uuid4())
     _write_case(case_id, {
         "user_id": user.get("sub"),
         "endpoint": "/inspect",
+        "image_urls": image_urls,
         "request": _safe_request_dump(req.model_dump()),
         "result": checked,
     })

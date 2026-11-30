@@ -24,6 +24,7 @@ interface AgreementSummary {
 interface LandlordAckProps {
   caseId: string;
   aiSummary?: AgreementSummary | null;
+  imageUrls?: string[];
   onConfirm: (landlordNote?: string) => void;
   acknowledged?: boolean;
   acknowledgedAt?: string;
@@ -77,6 +78,7 @@ function ClauseWithComment({ clause }: { clause: FlaggedClause }) {
 export function LandlordAck({
   caseId,
   aiSummary,
+  imageUrls = [],
   onConfirm,
   acknowledged,
   acknowledgedAt,
@@ -173,6 +175,35 @@ export function LandlordAck({
                 </p>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Captured Evidence Images */}
+      {imageUrls.length > 0 && (
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#fbf9f5] border-b border-[var(--border-hairline)] flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+              Captured Evidence ({imageUrls.length})
+            </span>
+          </div>
+          <div className="p-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {imageUrls.map((url, idx) => (
+              <a
+                key={idx}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block rounded-lg overflow-hidden border border-[var(--border-hairline)] bg-black/5 aspect-[4/3] hover:opacity-90 transition-opacity"
+              >
+                <img
+                  src={url}
+                  alt={`Captured evidence ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+              </a>
+            ))}
           </div>
         </div>
       )}
