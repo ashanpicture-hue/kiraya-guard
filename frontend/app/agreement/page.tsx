@@ -51,6 +51,40 @@ export default function AgreementPage() {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sample") === "1") {
+      setAgreementText(
+        "TENANCY AGREEMENT\nMonthly Rent: PKR 45,000\nSecurity Deposit: PKR 135,000 (3 months)\nNotice Period: 15 days\nClause 7: Landlord may forfeit the entire security deposit for any paint fade or normal wear and tear.\nClause 11: Landlord may enter the premises at any time without prior notice.\nClause 14: Tenant is responsible for all structural and plumbing repairs regardless of cause."
+      );
+      setApproved(false);
+      setCaseId("sample-demo");
+      setResult({
+        rent: 45000,
+        deposit: 135000,
+        notice_period: "15 days",
+        flagged_clauses: [
+          {
+            text: "Landlord may forfeit the entire security deposit for any paint fade or normal wear and tear.",
+            concern: "Unfair forfeiture: Normal wear and tear cannot legally be deducted from your security deposit.",
+            severity: "high",
+            urdu_explanation: "عام استعمال سے ہونے والی خرابی یا رنگ اترنے پر پورا سیکیورٹی ڈپازٹ ضبط نہیں کیا جا سکتا۔",
+          },
+          {
+            text: "Landlord may enter the premises at any time without prior notice.",
+            concern: "Privacy violation: Standard tenancy agreements require 24–48 hours advance notice before entry.",
+            severity: "high",
+            urdu_explanation: "مالک مکان پیشگی اطلاع کے بغیر کسی بھی وقت گھر میں داخل نہیں ہو سکتا۔",
+          },
+          {
+            text: "Tenant is responsible for all structural and plumbing repairs regardless of cause.",
+            concern: "Excessive liability: Major structural and pre-existing plumbing repairs are the landlord's responsibility.",
+            severity: "medium",
+            urdu_explanation: "بنیادی ڈھانچے اور پرانی پلمبنگ کی مرمت مالک مکان کی ذمہ داری ہوتی ہے۔",
+          },
+        ],
+        urdu_explanation: "اس نمونہ معاہدے میں 3 خطرناک شقیں پائی گئی ہیں: ڈپازٹ کی ناجائز ضبطی، بغیر اطلاع داخلہ، اور مرمت کا غیر منصفانہ بوجھ۔ دستخط کرنے سے پہلے ان میں ترمیم کروائیں۔",
+      });
+      setSubmitted(true);
+    }
     const abortActive = () => {
       abortRef.current?.abort();
     };
