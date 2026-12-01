@@ -69,26 +69,35 @@ def _validate_item(item: dict, frame_ids: Set[str], quotes: List[str]) -> Tuple[
     that exists in the source frames."""
     source_quote = item.get("source_quote")
     if source_quote:
+        norm_quote = _normalize(str(source_quote))
+        # Reject trivial/stopword quotes like "the"
+        if len(norm_quote) < 12 or len(norm_quote.split()) < 3:
+            return False, "source_quote is too short or generic"
+        # Photographed agreement with no extracted text: accept non-trivial quote
+        if not quotes:
+            return True, ""
         for q in quotes:
             if source_quote in q:
                 return True, ""
-        norm_quote = _normalize(str(source_quote))
-        for q in quotes:
             norm_q = _normalize(q)
             if norm_quote in norm_q:
                 return True, ""
-            if len(norm_quote) >= 12 and difflib.SequenceMatcher(None, norm_quote, norm_q).ratio() >= 0.78:
+            if difflib.SequenceMatcher(None, norm_quote, norm_q).ratio() >= 0.78:
                 return True, ""
-        return False, f"source_quote not found in source text: {str(source_quote)[:60]}"
+
+    # If both move_in_frame_id and move_out_frame_id are present, BOTH must exist
+    if item.get("move_in_frame_id") is not None and item.get("move_out_frame_id") is not None:
+        mi = str(item["move_in_frame_id"])
+        mo = str(item["move_out_frame_id"])
+        if mi in frame_ids and mo in frame_ids:
+            return True, ""
+        return False, f"move_in_frame_id={mi} or move_out_frame_id={mo} not found in source frames"
 
     for fk in ("frame_id", "move_in_frame_id", "move_out_frame_id"):
-        fid = item.get(fk)
-        if fid is not None:
-            if str(fid) in frame_ids:
-                return True, ""
-            return False, f"frame_id {fid} not found in source frames"
+        if item.get(fk) is not None and str(item[fk]) in frame_ids:
+            return True, ""
 
-    return False, "item lacks both source_quote and frame_id"
+    return False, "Missing or ungrounded source_quote / frame_id"
 
 
 def run_checker(agent_output: dict, source_material: dict) -> dict:

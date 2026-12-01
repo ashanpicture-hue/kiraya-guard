@@ -17,6 +17,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from dotenv import load_dotenv
 
+load_dotenv()
+
 from agents.agreement_agent import run_agreement_agent, run_agreement_agent_async
 from agents.inspector_agent import run_inspector_agent
 from agents.advocate_agent import run_advocate_agent
@@ -29,8 +31,6 @@ from services.supabase_client import (
     delete_user_account_db,
 )
 from services.r2_storage import upload_base64_image
-
-load_dotenv()
 
 logging.basicConfig(level=logging.DEBUG)   # DEBUG level — full detail during testing
 logger = logging.getLogger(__name__)
