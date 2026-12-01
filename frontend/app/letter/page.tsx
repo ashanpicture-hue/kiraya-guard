@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { DemandLetter } from "@/components/DemandLetter";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 function PrinterIcon({ className }: { className?: string }) {
   return (
@@ -68,14 +69,19 @@ export default function LetterPage() {
     } catch {}
   }, []);
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => {
+    trackEvent("demand_letter_printed");
+    window.print();
+  };
 
   const handleShare = () => {
+    trackEvent("demand_letter_shared");
     const text = encodeURIComponent(html.replace(/<[^>]*>/g, " ").slice(0, 500));
     window.open(`https://wa.me/?text=${text}`, "_blank");
   };
 
   const handleSaveEdit = () => {
+    trackEvent("demand_letter_updated");
     setHtml(editText);
     try { localStorage.setItem("kg_letter", editText); } catch {}
     setEditMode(false);
