@@ -13,7 +13,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { MicButton } from "@/components/MicButton";
 import { ListenButton } from "@/components/ListenButton";
-import { AuroraBackdrop } from "@/components/MotionEffects";
 import { CaseSummary } from "@/lib/api";
 
 type SituationId = "about_to_rent" | "already_renting" | "moving_out";
@@ -60,33 +59,27 @@ export default function Home() {
 
   return (
     <div className="relative overflow-hidden">
-      <AuroraBackdrop />
+      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-10">
+        {/* Hero — Asymmetric Split with Stamp-Paper Evidence Artifact */}
+        <section className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-4 text-center sm:text-start">
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[var(--ink-primary)] leading-[1.15]">
+              {t("heroTitle")}
+            </h1>
+            <p className="text-base sm:text-lg text-[var(--ink-muted)] leading-relaxed max-w-xl">
+              {t("heroSubtitle")}
+            </p>
 
-      <div className="relative max-w-2xl mx-auto px-4 py-8 sm:py-12 space-y-8">
-        {/* Hero — Single Primary CTA + Sample Agreement */}
-        <section className="space-y-4 text-center sm:text-start">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-emerald)]/10 text-[var(--accent-emerald)] text-sm font-semibold">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>{t("appName")}</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink-primary)] leading-tight">
-            {t("heroTitle")}
-          </h1>
-          <p className="text-base text-[var(--ink-muted)] leading-relaxed">
-            {t("heroSubtitle")}
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <Button
-              type="button"
-              onClick={() => setShowQuestionnaire((v) => !v)}
-              className="h-12 px-6 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-bold text-base shadow-sm flex items-center justify-center gap-2"
-            >
-              <span>{t("getStarted")}</span>
-              <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-            </Button>
-            <Link href="/agreement?sample=1" className="inline-flex">
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <Button
+                type="button"
+                onClick={() => setShowQuestionnaire((v) => !v)}
+                className="h-12 px-6 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-bold text-base shadow-sm flex items-center justify-center gap-2"
+              >
+                <span>{t("getStarted")}</span>
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+              </Button>
+              <Link href="/agreement?sample=1" className="inline-flex">
               <Button
                 type="button"
                 variant="outline"
@@ -95,6 +88,47 @@ export default function Home() {
                 Try with a sample agreement
               </Button>
             </Link>
+            </div>
+          </div>
+
+          {/* Stamp-Paper Evidence Artifact */}
+          <div className="lg:col-span-5">
+            <div className="relative rounded-2xl border border-[var(--border-hairline)] bg-white p-5 shadow-sm space-y-4">
+              <div className="flex items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+                <div>
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--ink-muted)]">
+                    Case File · Gulberg III, Lahore
+                  </div>
+                  <div className="text-base font-bold text-[var(--ink-primary)] tabular-nums">
+                    Deposit: PKR 150,000
+                  </div>
+                </div>
+                <span className="stamp-seal inline-block rounded border-2 border-[var(--seal-crimson)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--seal-crimson)]">
+                  Verified Evidence
+                </span>
+              </div>
+
+              <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-amber-900">
+                    Flagged Clause
+                  </span>
+                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                    Critical
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--ink-primary)] leading-relaxed">
+                  &ldquo;Security deposit is non-refundable in case of early termination.&rdquo;
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-[var(--ink-muted)] pt-1">
+                <span>4 rooms timestamped</span>
+                <span className="font-mono tabular-nums text-[var(--accent-emerald)] font-semibold">
+                  EN / اردو
+                </span>
+              </div>
+            </div>
           </div>
         </section>
 

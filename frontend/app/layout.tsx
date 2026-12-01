@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Noto_Nastaliq_Urdu } from "next/font/google";
 import { IntlProviderWrapper } from "@/components/IntlProviderWrapper";
 import { AppHeader } from "@/components/AppHeader";
-import { CookieConsent } from "@/components/cookie-consent";
+import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import "./globals.css";
 
 const notoNastaliq = Noto_Nastaliq_Urdu({
@@ -29,6 +29,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "./",
   },
+  verification: {
+    google: "liljXGH72TR8dMjY-38gE-fcLAqsm8Tblh-MqtxCuKg",
+  },
   robots: {
     index: true,
     follow: true,
@@ -41,12 +44,21 @@ export const metadata: Metadata = {
     title: "Kiraya Guard — Protect Your Rental Deposit in Pakistan",
     description:
       "Review your rental agreement, document room condition, and claim your security deposit back with confidence.",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "Kiraya Guard — Bilingual Tenancy & Deposit Protection for Pakistan",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Kiraya Guard — Protect Your Rental Deposit in Pakistan",
     description:
       "AI-powered tenancy agreement review and room inspection for Pakistani tenants.",
+    images: ["/opengraph-image"],
   },
 };
 
@@ -121,7 +133,7 @@ export default function RootLayout({
               </nav>
             </div>
           </footer>
-          <CookieConsent variant="small" learnMoreHref="/cookies" />
+          <AnalyticsTracker />
         </IntlProviderWrapper>
       </body>
     </html>

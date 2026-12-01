@@ -2,12 +2,14 @@
 
 > AI-powered security deposit protection and rental documentation platform for tenants in Pakistan, available in English and Urdu.
 
-## What Kiraya Guard Does
-- **Tenancy Agreement Review (`/agreement`)**: Analyzes rental agreements for unfair or illegal clauses (deposit forfeiture, entry without notice, repair liability) and explains them in plain English and Urdu.
-- **Move-In Room Inspection (`/inspect`)**: Captures timestamped room photos and voice notes to document pre-existing property condition.
-- **Move-Out Comparison (`/moveout`)**: Compares move-out condition against move-in records to distinguish normal wear and tear from tenant damage.
-- **Demand Letter Generator (`/letter`)**: Generates a structured security deposit return demand letter with editable fields and legal disclaimers.
-- **About (`/about`)**: Mission, supported Pakistani tenancy laws (Punjab Rented Premises Act 2009, Sindh Rented Premises Ordinance 1979, Islamabad Rent Restriction Ordinance 2001), and documentation workflow.
+## Core Tools
+- [Lease Agreement Review](https://kirayaguard.ashanpicture.workers.dev/agreement): Scan tenancy agreements for unfair clauses, missing deposit refund timelines, and landlord entry terms under Pakistani rent laws.
+- [Room Condition Inspection](https://kirayaguard.ashanpicture.workers.dev/inspect): Capture timestamped room-by-room move-in photos and AI defect logs.
+- [Move-Out Comparison](https://kirayaguard.ashanpicture.workers.dev/moveout): Compare move-in vs move-out condition to dispute unfair deposit deductions.
+- [Deposit Demand Letter](https://kirayaguard.ashanpicture.workers.dev/letter): Generate formal English and Urdu deposit refund notices.
 
-## Important Notice
-Kiraya Guard is an informational and documentation tool only. It does not provide legal advice or create an attorney-client relationship.
+## Information & Legal
+- [About Kiraya Guard](https://kirayaguard.ashanpicture.workers.dev/about): Overview of Pakistani tenancy protections across Punjab, Sindh, and Islamabad.
+- [Terms of Service](https://kirayaguard.ashanpicture.workers.dev/terms): Usage terms and legal disclaimer.
+- [Privacy Policy](https://kirayaguard.ashanpicture.workers.dev/privacy): How tenancy evidence and photos are handled.
+- [Cookie Policy](https://kirayaguard.ashanpicture.workers.dev/cookies): Strictly necessary session and locale cookies.

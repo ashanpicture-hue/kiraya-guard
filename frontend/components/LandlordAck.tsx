@@ -7,9 +7,13 @@ import { LottiePlayer } from "@/components/LottiePlayer";
 import { cn } from "@/lib/utils";
 
 interface FlaggedClause {
+  clause?: string;
   text?: string;
   source_quote?: string;
+  risk?: string;
   concern?: string;
+  explanation?: string;
+  recommendation?: string;
   urdu_explanation?: string;
 }
 
@@ -43,25 +47,43 @@ function formatPKR(val: number | string | undefined): string {
 function ClauseWithComment({ clause }: { clause: FlaggedClause }) {
   const [showComment, setShowComment] = useState(false);
   const [comment, setComment] = useState("");
+  const quote = clause.clause || clause.text || clause.source_quote;
+  const detail = clause.explanation || clause.concern;
+  const risk = clause.risk || "Flagged";
+  const riskStyle =
+    risk.toLowerCase() === "critical"
+      ? "bg-rose-100 text-rose-800 border-rose-200"
+      : risk.toLowerCase() === "high"
+      ? "bg-amber-100 text-amber-900 border-amber-300"
+      : "bg-stone-100 text-stone-700 border-stone-200";
+
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-2">
-      {(clause.text || clause.source_quote) && (
-        <p className="text-xs font-medium text-[var(--ink-primary)]">
-          &ldquo;{clause.text || clause.source_quote}&rdquo;
+      <div className="flex items-start justify-between gap-2">
+        {quote && (
+          <p className="text-xs font-semibold text-[var(--ink-primary)] leading-relaxed">
+            &ldquo;{quote}&rdquo;
+          </p>
+        )}
+        <span className={cn("shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide", riskStyle)}>
+          {risk}
+        </span>
+      </div>
+      {detail && <p className="text-xs text-amber-950/90 leading-relaxed">{detail}</p>}
+      {clause.recommendation && (
+        <p className="text-[11px] text-emerald-900 bg-emerald-50/80 border border-emerald-200/70 rounded px-2 py-1">
+          <span className="font-semibold">Suggested fix:</span> {clause.recommendation}
         </p>
-      )}
-      {clause.concern && (
-        <p className="text-xs text-amber-900">{clause.concern}</p>
       )}
       <div className="flex items-center justify-between gap-2 pt-1">
         <button
           type="button"
           onClick={() => setShowComment((v) => !v)}
-          className="text-[11px] font-semibold text-amber-700 hover:text-amber-900 underline underline-offset-2 cursor-pointer"
+          className="text-xs font-semibold text-amber-800 hover:text-amber-950 underline underline-offset-2 cursor-pointer"
         >
           {showComment ? "Hide comment" : "Comment on this clause"}
         </button>
-        {comment && <span className="text-[10px] text-amber-600 font-medium">Comment saved</span>}
+        {comment && <span className="text-[11px] text-emerald-700 font-semibold">Comment saved</span>}
       </div>
       {showComment && (
         <textarea
@@ -189,14 +211,14 @@ export function LandlordAck({
               Captured Evidence ({imageUrls.length})
             </span>
           </div>
-          <div className="p-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="p-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
             {imageUrls.map((url, idx) => (
               <a
                 key={idx}
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block rounded-lg overflow-hidden border border-[var(--border-hairline)] bg-black/5 aspect-[4/3] hover:opacity-90 transition-opacity"
+                className="group relative block rounded-lg overflow-hidden border border-[var(--border-hairline)] bg-black/5 aspect-[4/3] hover:opacity-95 transition-opacity"
               >
                 <img
                   src={url}
@@ -204,6 +226,14 @@ export function LandlordAck({
                   className="w-full h-full object-cover"
                   loading="lazy"
                 />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2.5 py-2 flex items-center justify-between text-[11px] text-white">
+                  <span className="font-semibold">Evidence #{idx + 1}</span>
+                  <span className="font-mono text-[10px] text-white/85 tabular-nums">
+                    {acknowledgedAt
+                      ? new Date(acknowledgedAt).toLocaleDateString("en-PK", { day: "2-digit", month: "short" })
+                      : "Timestamped"}
+                  </span>
+                </div>
               </a>
             ))}
           </div>
