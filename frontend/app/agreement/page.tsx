@@ -12,6 +12,7 @@ import { downscaleImage } from "@/lib/utils";
 import { CheckCircle2 } from "@/components/icons";
 import { LottiePlayer } from "@/components/LottiePlayer";
 import { cn } from "@/lib/utils";
+import { logProductWorkflow, trackEvent } from "@/lib/analytics";
 
 function UploadIcon({ className }: { className?: string }) {
   return (
@@ -127,6 +128,19 @@ export default function AgreementPage() {
       setCaseId(res.case_id);
       setApproved(typeof checker?.approved === "boolean" ? checker.approved : null);
       setResult(payload);
+      const inputType = image && agreementText.trim() ? "image_and_text" : image ? "image" : "text";
+      const flaggedClauseCount = Array.isArray(payload?.flagged_clauses) ? payload.flagged_clauses.length : 0;
+      const approvalStatus = typeof checker?.approved === "boolean" ? checker.approved : null;
+      trackEvent("agreement_checked", {
+        input_type: inputType,
+        flagged_clause_count: flaggedClauseCount,
+        approved: approvalStatus,
+      });
+      logProductWorkflow("agreement", {
+        input_type: inputType,
+        flagged_clause_count: flaggedClauseCount,
+        approved: approvalStatus,
+      });
       setSubmitted(true);
 
       if (res.case_id) {

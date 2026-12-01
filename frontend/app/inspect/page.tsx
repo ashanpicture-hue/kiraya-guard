@@ -13,6 +13,7 @@ import { ScanGateOverlay } from "@/components/MotionEffects";
 import { CheckCircle2, ShieldCheck, ArrowRight } from "@/components/icons";
 import { postInspect, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { logProductWorkflow, trackEvent } from "@/lib/analytics";
 
 interface Frame {
   dataUrl: string;
@@ -97,6 +98,21 @@ export default function InspectPage() {
       setCaseId(res.case_id);
       setResult({ ...payload, defects: defectsWithThumbs });
       setInspectedRooms((prev) => (prev.includes(activeRoom) ? prev : [...prev, activeRoom]));
+      const roomSelection = room === "Other" ? "custom" : "preset";
+      const defectCount = Array.isArray(payload?.defects) ? payload.defects.length : 0;
+      const hasVoiceNote = Boolean(narrationRef.current);
+      trackEvent("room_inspection_completed", {
+        room_selection: roomSelection,
+        photo_count: frames.length,
+        defect_count: defectCount,
+        has_voice_note: hasVoiceNote,
+      });
+      logProductWorkflow("room_inspection", {
+        room_selection: roomSelection,
+        photo_count: frames.length,
+        defect_count: defectCount,
+        has_voice_note: hasVoiceNote,
+      });
 
       if (res.case_id) {
         saveCaseLocally(res.case_id, `${t("inspect")}: ${activeRoom}`, {

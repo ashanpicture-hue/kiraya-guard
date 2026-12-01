@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { signInWithEmail, signInWithOAuth } from "@/lib/supabase";
+import { identifyUser, trackEvent } from "@/lib/analytics";
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -51,7 +52,9 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
     setLoading(true);
     setError(null);
     try {
-      await signInWithEmail(email, password, turnstileToken);
+      const session = await signInWithEmail(email, password, turnstileToken);
+      identifyUser(session.user);
+      trackEvent("user_signed_in", { method: "email_password" });
       router.push("/");
     } catch (err: any) {
       setError(err.message || "Unable to sign in");

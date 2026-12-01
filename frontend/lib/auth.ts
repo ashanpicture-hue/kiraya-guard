@@ -8,6 +8,7 @@ export interface KgSession {
   access_token: string;
   refresh_token?: string;
   expires_at?: number;
+  user?: { id: string; email?: string };
 }
 
 /** Read the stored session from localStorage. Returns null if none. */

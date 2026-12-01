@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useAppLocale } from "@/components/IntlProviderWrapper";
 import { getAccessToken, clearSession } from "@/lib/auth";
 import { deleteAccount } from "@/lib/api";
+import { resetTracking } from "@/lib/analytics";
 
 export function AppHeader() {
   const t = useTranslations();
@@ -29,6 +30,7 @@ export function AppHeader() {
   }, [pathname]);
 
   const handleLogout = () => {
+    resetTracking();
     clearSession();
     setSignedIn(false);
     window.location.href = "/";
@@ -40,6 +42,7 @@ export function AppHeader() {
     }
     try {
       await deleteAccount();
+      resetTracking();
       clearSession();
       localStorage.removeItem("kg_cases");
       setSignedIn(false);

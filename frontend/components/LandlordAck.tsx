@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ShieldCheck, CheckCircle2 } from "@/components/icons";
 import { LottiePlayer } from "@/components/LottiePlayer";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 interface FlaggedClause {
   clause?: string;
@@ -405,14 +406,20 @@ export function LandlordAck({
           {decision && (
             <button
               type="button"
-              onClick={() => onConfirm(
-                [
-                  note.trim() ? `Note: ${note.trim()}` : "",
-                  landlordName ? `Landlord: ${landlordName}` : "",
-                  landlordPhone ? `Phone: ${landlordPhone}` : "",
-                  `Decision: ${decision}`,
-                ].filter(Boolean).join(" | ") || undefined
-              )}
+              onClick={() => {
+                trackEvent("case_acknowledgement_submitted", {
+                  decision,
+                  has_correction_note: Boolean(note.trim()),
+                });
+                onConfirm(
+                  [
+                    note.trim() ? `Note: ${note.trim()}` : "",
+                    landlordName ? `Landlord: ${landlordName}` : "",
+                    landlordPhone ? `Phone: ${landlordPhone}` : "",
+                    `Decision: ${decision}`,
+                  ].filter(Boolean).join(" | ") || undefined
+                );
+              }}
               className="kg-press w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-xl bg-[var(--accent-emerald)] text-white text-base font-bold shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer"
             >
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />

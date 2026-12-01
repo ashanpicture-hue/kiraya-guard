@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { signUpWithEmail, signInWithOAuth } from "@/lib/supabase";
+import { identifyUser, trackEvent } from "@/lib/analytics";
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -64,6 +65,8 @@ export function SignupForm({ className, ...props }: React.ComponentPropsWithoutR
     try {
       const data = await signUpWithEmail(email, password, fullName, turnstileToken);
       if (data?.access_token) {
+        identifyUser(data.user);
+        trackEvent("account_created", { method: "email_password" });
         router.push("/");
       } else {
         setSuccess(true);

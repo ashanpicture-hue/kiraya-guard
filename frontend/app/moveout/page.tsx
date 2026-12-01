@@ -10,6 +10,7 @@ import { MoveOutComparison } from "@/components/MoveOutComparison";
 import { CheckCircle2, ArrowRight } from "@/components/icons";
 import { postInspect, postMoveout, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { logProductWorkflow, trackEvent } from "@/lib/analytics";
 
 interface Frame {
   dataUrl: string;
@@ -116,6 +117,22 @@ export default function MoveOutPage() {
 
       setCaseId(res.case_id);
       setResult(payload);
+      const differenceCount = Array.isArray(payload?.differences) ? payload.differences.length : 0;
+      const demandLetterAvailable = Boolean(payload?.demand_letter_html);
+      trackEvent("moveout_comparison_completed", {
+        move_in_photo_count: moveInFrames.length,
+        move_out_photo_count: moveOutFrames.length,
+        move_in_skipped: skipMoveIn,
+        difference_count: differenceCount,
+        demand_letter_available: demandLetterAvailable,
+      });
+      logProductWorkflow("moveout_comparison", {
+        move_in_photo_count: moveInFrames.length,
+        move_out_photo_count: moveOutFrames.length,
+        move_in_skipped: skipMoveIn,
+        difference_count: differenceCount,
+        demand_letter_available: demandLetterAvailable,
+      });
 
       if (payload?.demand_letter_html) {
         try {

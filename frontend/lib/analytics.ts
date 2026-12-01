@@ -1,20 +1,18 @@
 "use client";
 
+import posthog from "posthog-js";
+import { getSession } from "@/lib/auth";
+
 const CONSENT_KEY = "kg_cookie_consent";
 const GTM_ID = "GTM-NKGQ2ZXW";
 
-let initialized = false;
+let googleTagManagerInitialized = false;
+let posthogInitialized = false;
 
 declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
-    posthog?: {
-      init?: (key: string, opts: Record<string, unknown>) => void;
-      capture?: (event: string, props?: Record<string, unknown>) => void;
-      opt_out_capturing?: () => void;
-      __loaded?: boolean;
-    };
   }
 }
 
@@ -39,13 +37,53 @@ export function setTrackingConsent(accepted: boolean): void {
   }
 }
 
+function initializePostHog(): void {
+  if (posthogInitialized) return;
+
+  const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+  if (!token) {
+    if (process.env.NODE_ENV !== "production") {
+      console.error(
+        "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is configured"
+      );
+    }
+    return;
+  }
+
+  posthog.init(token, {
+    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    person_profiles: "identified_only",
+    capture_pageview: true,
+    capture_pageleave: true,
+    capture_exceptions: true,
+    logs: {
+      serviceName: "kiraya-guard-frontend",
+      environment: process.env.NODE_ENV || "production",
+    },
+  });
+  posthogInitialized = true;
+}
+
+export function identifyUser(user?: { id?: string; email?: string }): void {
+  if (!hasTrackingConsent() || !posthogInitialized || !user?.id) return;
+
+  posthog.identify(user.id, user.email ? { email: user.email } : undefined);
+}
+
+function identifyStoredUser(): void {
+  identifyUser(getSession()?.user);
+}
+
+export function resetTracking(): void {
+  if (posthogInitialized) posthog.reset();
+}
+
 export function enableTracking(): void {
-  if (typeof window === "undefined" || initialized) return;
-  if (!hasTrackingConsent()) return;
-  initialized = true;
+  if (typeof window === "undefined" || !hasTrackingConsent()) return;
 
   // 1. Load Google Tag Manager (GTM-NKGQ2ZXW) only after consent
-  if (!document.getElementById("kg-gtm-script")) {
+  if (!googleTagManagerInitialized) {
+    googleTagManagerInitialized = true;
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
     window.gtag = function gtag(...args: unknown[]) {
@@ -60,32 +98,35 @@ export function enableTracking(): void {
     document.head.appendChild(script);
   }
 
-  // 2. Load & initialize PostHog only after consent
-  const phKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-  if (phKey && !document.getElementById("kg-posthog-script")) {
-    const phHost =
-      process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
-    const phScript = document.createElement("script");
-    phScript.id = "kg-posthog-script";
-    phScript.async = true;
-    phScript.src = "https://us-assets.i.posthog.com/static/array.js";
-    phScript.onload = () => {
-      window.posthog?.init?.(phKey, {
-        api_host: phHost,
-        person_profiles: "identified_only",
-        capture_pageview: true,
-        capture_pageleave: true,
-      });
-    };
-    document.head.appendChild(phScript);
+  // 2. Initialize the shared PostHog client only after consent.
+  initializePostHog();
+  if (posthogInitialized) {
+    posthog.opt_in_capturing();
+    identifyStoredUser();
   }
 }
 
 export function disableTracking(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.posthog?.opt_out_capturing?.();
-  } catch {}
+  if (typeof window === "undefined" || !posthogInitialized) return;
+  posthog.opt_out_capturing();
+}
+
+export function captureException(error: Error): void {
+  if (!hasTrackingConsent()) return;
+  if (!posthogInitialized) enableTracking();
+  if (posthogInitialized) posthog.captureException(error);
+}
+
+export function logProductWorkflow(
+  workflow: "agreement" | "room_inspection" | "moveout_comparison",
+  attributes: Record<string, unknown>
+): void {
+  if (!hasTrackingConsent() || !posthogInitialized) return;
+
+  posthog.logger.info("product_workflow_completed", {
+    workflow,
+    ...attributes,
+  });
 }
 
 export function trackEvent(
@@ -93,14 +134,14 @@ export function trackEvent(
   properties?: Record<string, unknown>
 ): void {
   if (!hasTrackingConsent()) return;
-  if (!initialized) enableTracking();
+  if (!posthogInitialized) enableTracking();
 
   try {
     window.dataLayer?.push({ event: eventName, ...properties });
     window.gtag?.("event", eventName, properties);
   } catch {}
 
-  try {
-    window.posthog?.capture?.(eventName, properties);
-  } catch {}
+  if (posthogInitialized) {
+    posthog.capture(eventName, properties);
+  }
 }
