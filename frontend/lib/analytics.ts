@@ -61,7 +61,9 @@ export function enableTracking(): void {
   }
 
   // 2. Load & initialize PostHog only after consent
-  const phKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  const phKey =
+    process.env.NEXT_PUBLIC_POSTHOG_KEY ||
+    "phc_CM6RJpMUWHtydTWbw23qieY2Tg9WMWN8vD6aCJffMV7X";
   if (phKey && !document.getElementById("kg-posthog-script")) {
     const phHost =
       process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
@@ -72,6 +74,7 @@ export function enableTracking(): void {
     phScript.onload = () => {
       window.posthog?.init?.(phKey, {
         api_host: phHost,
+        defaults: "2026-05-30",
         person_profiles: "identified_only",
         capture_pageview: true,
         capture_pageleave: true,
