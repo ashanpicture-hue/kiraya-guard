@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
 import { LandlordAck } from "@/components/LandlordAck";
+import { ErrorState } from "@/components/ErrorState";
 import { ackCase, getCase, updateCase, deleteCase, removeCaseLocally } from "@/lib/api";
 
 export default function AckPage() {
@@ -26,43 +27,55 @@ export default function AckPage() {
   const [savingMeta, setSavingMeta] = useState(false);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const loadCase = async (isMounted?: () => boolean) => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const remote = await getCase(caseId, shareToken);
+      if (isMounted && !isMounted()) return;
+      setAiSummary(remote.result?.data ?? remote.result ?? null);
+      setImageUrls(Array.isArray(remote.image_urls) ? remote.image_urls : []);
+      setTitle(remote.title || "");
+      setPropertyLocation(remote.property_location || "");
+      setGoogleMapsUrl(remote.google_maps_url || "");
+      if (remote.share_token && typeof window !== "undefined") {
+        setShareUrl(`${window.location.origin}/ack/${caseId}?token=${remote.share_token}`);
+      }
+      setAcknowledged(!!remote.acknowledged);
+      setAcknowledgedAt(remote.acknowledged_at || undefined);
+      setSavedNote(remote.landlord_note || null);
+    } catch (err: any) {
+      let foundLocal = false;
+      try {
+        const stored = localStorage.getItem(`kg_case_${caseId}`);
+        if (stored && (!isMounted || isMounted())) {
+          const data = JSON.parse(stored);
+          setAiSummary(data.result?.data ?? data.result ?? null);
+          setAcknowledged(!!data.acknowledged);
+          setAcknowledgedAt(data.acknowledgedAt || undefined);
+          setSavedNote(data.landlordNote || null);
+          foundLocal = true;
+        }
+      } catch {}
+      if (!foundLocal && (!isMounted || isMounted())) {
+        setLoadError(err?.message || "Could not load this rental record.");
+      }
+    } finally {
+      if (!isMounted || isMounted()) setLoading(false);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
-
-    async function load() {
-      try {
-        const remote = await getCase(caseId, shareToken);
-        if (!mounted) return;
-        setAiSummary(remote.result?.data ?? remote.result ?? null);
-        setImageUrls(Array.isArray(remote.image_urls) ? remote.image_urls : []);
-        setTitle(remote.title || "");
-        setPropertyLocation(remote.property_location || "");
-        setGoogleMapsUrl(remote.google_maps_url || "");
-        if (remote.share_token && typeof window !== "undefined") {
-          setShareUrl(`${window.location.origin}/ack/${caseId}?token=${remote.share_token}`);
-        }
-        setAcknowledged(!!remote.acknowledged);
-        setAcknowledgedAt(remote.acknowledged_at || undefined);
-        setSavedNote(remote.landlord_note || null);
-      } catch {
-        try {
-          const stored = localStorage.getItem(`kg_case_${caseId}`);
-          if (stored && mounted) {
-            const data = JSON.parse(stored);
-            setAiSummary(data.result?.data ?? data.result ?? null);
-            setAcknowledged(!!data.acknowledged);
-            setAcknowledgedAt(data.acknowledgedAt || undefined);
-            setSavedNote(data.landlordNote || null);
-          }
-        } catch {}
-      } finally {
-        if (mounted) setLoading(false);
-      }
+    if (caseId) {
+      loadCase(() => mounted);
+    } else {
+      setLoading(false);
+      setLoadError("No case ID was provided.");
     }
-
-    if (caseId) load();
-    else setLoading(false);
 
     return () => {
       mounted = false;
@@ -96,6 +109,7 @@ export default function AckPage() {
 
   const handleSaveMeta = async () => {
     setSavingMeta(true);
+    setActionError(null);
     try {
       await updateCase(caseId, {
         title: title.trim() || undefined,
@@ -103,7 +117,7 @@ export default function AckPage() {
         google_maps_url: googleMapsUrl.trim() || undefined,
       });
     } catch (err: any) {
-      alert(err?.message || "Failed to save changes.");
+      setActionError(err?.message || "Failed to save changes.");
     } finally {
       setSavingMeta(false);
     }
@@ -111,12 +125,13 @@ export default function AckPage() {
 
   const handleDeleteAgreement = async () => {
     if (!window.confirm("Remove this agreement permanently?")) return;
+    setActionError(null);
     try {
       await deleteCase(caseId);
       removeCaseLocally(caseId);
       router.push("/");
     } catch (err: any) {
-      alert(err?.message || "Failed to remove agreement.");
+      setActionError(err?.message || "Failed to remove agreement.");
     }
   };
 
@@ -127,11 +142,47 @@ export default function AckPage() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  if (loading) return <div className="p-4">{t("loading")}</div>;
+  if (loading) {
+    return (
+      <div
+        role="status"
+        aria-label={t("loading")}
+        className="max-w-2xl mx-auto p-4 sm:p-6 space-y-4"
+      >
+        <div className="h-24 rounded-2xl bg-[var(--border-hairline)]/60 animate-pulse" />
+        <div className="h-44 rounded-2xl bg-[var(--border-hairline)]/45 animate-pulse" />
+        <span className="sr-only">{t("loading")}</span>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-[65dvh] bg-[var(--bg-paper)] p-4 flex items-center justify-center">
+        <ErrorState
+          variant="page"
+          message={loadError}
+          onRetry={caseId ? () => loadCase() : undefined}
+          navActions={[
+            { label: t("backToHome"), href: "/", icon: "home" },
+            { label: t("agreement"), href: "/agreement", icon: "agreement" },
+            { label: t("inspect"), href: "/inspect", icon: "inspect" },
+          ]}
+        />
+      </div>
+    );
+  }
 
   const content = (
-    <div className="min-h-screen bg-[var(--bg-paper)] p-4 rtl:pl-4 ltr:pr-4">
+    <div className="min-h-[100dvh] bg-[var(--bg-paper)] p-4 rtl:pl-4 ltr:pr-4">
       <div className="max-w-2xl mx-auto space-y-4">
+        {actionError && (
+          <ErrorState
+            message={actionError}
+            onDismiss={() => setActionError(null)}
+            navActions={[{ label: t("backToHome"), href: "/", icon: "home" }]}
+          />
+        )}
         {/* Share CTA for Renter */}
         {!shareToken && shareUrl && (
           <div className="rounded-xl border-2 border-[var(--accent-emerald)]/30 bg-emerald-50/70 p-4 space-y-3">

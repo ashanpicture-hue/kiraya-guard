@@ -189,5 +189,18 @@
   "inspectedRoomsStrip": "Inspected rooms",
   "sampleTeaserTitle": "See what a scan looks like",
   "sampleTeaserDesc": "3 risky clauses found, explained in Urdu — try a sample agreement",
-  "trySample": "Try sample"
+  "trySample": "Try sample",
+  "tryAgain": "Try again",
+  "signIn": "Sign in",
+  "errorNetworkTitle": "Connection interrupted",
+  "errorNetworkHint": "Check your internet connection and retry, or continue using your saved records below.",
+  "errorAuthTitle": "Session expired or sign-in required",
+  "errorAuthHint": "Sign in again to sync your rental records, or navigate to another tool.",
+  "errorGeneralHint": "You can retry this action or navigate to another section below without losing your saved progress.",
+  "offlineNotice": "You are offline. Saved rental records in this browser remain available.",
+  "routeErrorTitle": "We ran into a snag on this page",
+  "routeErrorDesc": "Your saved rental records in this browser are safe. Try reloading this view or jump directly to another section.",
+  "orJumpToSection": "Or navigate to another section",
+  "notFoundTitle": "Page not found",
+  "notFoundDesc": "The page you are looking for may have moved or the link is incomplete. Choose where you want to go next."
 }

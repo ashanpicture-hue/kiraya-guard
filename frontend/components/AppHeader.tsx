@@ -23,6 +23,7 @@ export function AppHeader() {
   const { locale, toggleLocale } = useAppLocale();
   const isAckPage = pathname?.startsWith("/ack");
   const [signedIn, setSignedIn] = useState(false);
+  const [headerError, setHeaderError] = useState<string | null>(null);
 
   useEffect(() => {
     setSignedIn(!!getAccessToken());
@@ -38,6 +39,7 @@ export function AppHeader() {
     if (!window.confirm("Delete your account and all saved agreements/inspections permanently? This cannot be undone.")) {
       return;
     }
+    setHeaderError(null);
     try {
       await deleteAccount();
       clearSession();
@@ -45,7 +47,7 @@ export function AppHeader() {
       setSignedIn(false);
       window.location.href = "/";
     } catch (err: any) {
-      alert(err?.message || "Failed to delete account.");
+      setHeaderError(err?.message || "Failed to delete account. Please try again.");
     }
   };
 
@@ -164,6 +166,24 @@ export function AppHeader() {
             )}
           </div>
         </div>
+        {headerError && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="border-t border-[#9e2a2b]/20 bg-[#fffafa] px-4 py-2 text-xs text-[#7c1d1e]"
+          >
+            <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+              <span>{headerError}</span>
+              <button
+                type="button"
+                onClick={() => setHeaderError(null)}
+                className="font-semibold underline underline-offset-2 hover:opacity-80 cursor-pointer shrink-0"
+              >
+                {t("close")}
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Mobile Bottom Navigation Bar (360px friendly) */}

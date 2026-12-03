@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Noto_Nastaliq_Urdu } from "next/font/google";
 import { IntlProviderWrapper } from "@/components/IntlProviderWrapper";
 import { AppHeader } from "@/components/AppHeader";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import "./globals.css";
 
@@ -118,10 +119,19 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className={`${plusJakarta.className} ${notoNastaliq.className} antialiased min-h-screen flex flex-col`}>
+      <body className={`${plusJakarta.className} ${notoNastaliq.className} antialiased min-h-[100dvh] flex flex-col`}>
         <IntlProviderWrapper>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-xl focus:bg-[var(--accent-emerald)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+          >
+            Skip to main content
+          </a>
           <AppHeader />
-          <main className="flex-1 pb-20 sm:pb-0">{children}</main>
+          <OfflineBanner />
+          <main id="main-content" tabIndex={-1} className="flex-1 pb-20 sm:pb-0 outline-none">
+            {children}
+          </main>
           <footer className="border-t border-[var(--border-hairline)] bg-[#fbf9f5] py-4 px-4 text-center text-xs text-[var(--ink-muted)] pb-24 sm:pb-4 print:hidden">
             <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
               <span>Kiraya Guard — Informational tool only, not legal advice.</span>

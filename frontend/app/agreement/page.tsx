@@ -11,6 +11,7 @@ import { streamAgreement, saveCaseLocally } from "@/lib/api";
 import { downscaleImage } from "@/lib/utils";
 import { CheckCircle2 } from "@/components/icons";
 import { LottiePlayer } from "@/components/LottiePlayer";
+import { ErrorState } from "@/components/ErrorState";
 import { cn } from "@/lib/utils";
 
 function UploadIcon({ className }: { className?: string }) {
@@ -347,13 +348,15 @@ export default function AgreementPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800 flex items-start gap-2">
-          <span aria-hidden="true">⚠</span>
-          <div>
-            <div className="font-semibold">{t("somethingWentWrong")}</div>
-            <p className="mt-0.5 text-xs opacity-80">{error}</p>
-          </div>
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={hasInput ? handleSubmit : undefined}
+          onDismiss={() => setError(null)}
+          navActions={[
+            { label: t("backToHome"), href: "/", icon: "home" },
+            { label: t("inspect"), href: "/inspect", icon: "inspect" },
+          ]}
+        />
       )}
 
       {/* Sample teaser — only shown before first scan */}

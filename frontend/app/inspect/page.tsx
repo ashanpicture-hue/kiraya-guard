@@ -11,6 +11,7 @@ import { DefectList } from "@/components/DefectList";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { ScanGateOverlay } from "@/components/MotionEffects";
 import { CheckCircle2, ShieldCheck, ArrowRight } from "@/components/icons";
+import { ErrorState } from "@/components/ErrorState";
 import { postInspect, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -297,9 +298,16 @@ export default function InspectPage() {
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800">
-          {error}
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={room && frames.length > 0 ? handleSubmit : undefined}
+          onDismiss={() => setError(null)}
+          navActions={[
+            { label: t("backToHome"), href: "/", icon: "home" },
+            { label: t("agreement"), href: "/agreement", icon: "agreement" },
+            { label: t("moveout"), href: "/moveout", icon: "moveout" },
+          ]}
+        />
       )}
 
       {/* Completed rooms strip */}

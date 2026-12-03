@@ -8,6 +8,7 @@ import { MicButton } from "@/components/MicButton";
 import { CameraFrame } from "@/components/CameraFrame";
 import { MoveOutComparison } from "@/components/MoveOutComparison";
 import { CheckCircle2, ArrowRight } from "@/components/icons";
+import { ErrorState } from "@/components/ErrorState";
 import { postInspect, postMoveout, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -350,9 +351,15 @@ export default function MoveOutPage() {
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800">
-          {error}
-        </div>
+        <ErrorState
+          message={error}
+          onRetry={moveOutFrames.length > 0 ? submitMoveOut : undefined}
+          onDismiss={() => setError(null)}
+          navActions={[
+            { label: t("backToHome"), href: "/", icon: "home" },
+            { label: t("inspect"), href: "/inspect", icon: "inspect" },
+          ]}
+        />
       )}
 
       {result && (

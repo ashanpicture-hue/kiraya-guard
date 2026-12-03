@@ -23,6 +23,7 @@ from agents.agreement_agent import run_agreement_agent, run_agreement_agent_asyn
 from agents.inspector_agent import run_inspector_agent
 from agents.advocate_agent import run_advocate_agent
 from agents.checker_agent import run_checker
+from agents.runner_helper import InvalidImageError
 from services.supabase_client import (
     save_case_db,
     get_case_db,
@@ -319,6 +320,9 @@ def _run_pipeline_sync(endpoint: str, agent_fn, source_material: dict):
     try:
         agent_output = agent_fn()
         logger.debug("[PIPELINE] %s -> Agent finished in %.2fs", endpoint, time.perf_counter() - t0)
+    except InvalidImageError as exc:
+        logger.warning("[PIPELINE] %s -> Invalid image rejected: %s", endpoint, exc)
+        raise HTTPException(status_code=422, detail=str(exc))
     except Exception as exc:
         elapsed = time.perf_counter() - t0
         logger.exception("[PIPELINE] %s -> Agent FAILED after %.2fs: %s", endpoint, elapsed, exc)
@@ -699,9 +703,12 @@ def _stream_pipeline(
         except asyncio.CancelledError:
             logger.info("[SSE] %s task cancelled cleanly after %.2fs.", endpoint, time.perf_counter() - t0)
             yield _sse_event("cancelled", {"message": "Request cancelled."})
+        except InvalidImageError as exc:
+            logger.warning("[SSE] %s invalid image rejected: %s", endpoint, exc)
+            yield _sse_event("error", {"message": str(exc)})
         except Exception as exc:
             logger.exception("[SSE] %s failed: %s", endpoint, exc)
-            yield _sse_event("error", {"message": str(exc)})
+            yield _sse_event("error", {"message": getattr(exc, "detail", str(exc))})
         finally:
             if acquired:
                 _AGENT_SEMAPHORE.release()

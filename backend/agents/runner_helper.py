@@ -18,6 +18,10 @@ from google.genai import types
 
 logger = logging.getLogger(__name__)
 
+
+class InvalidImageError(ValueError):
+    """Raised when uploaded image(s) do not match the expected domain/niche."""
+
 _service = InMemorySessionService()
 _RUNNERS: dict[str, Runner] = {}
 _circuit_lock = threading.Lock()
