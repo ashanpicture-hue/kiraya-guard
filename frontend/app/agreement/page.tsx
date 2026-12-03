@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAppLocale } from "@/components/IntlProviderWrapper";
 import { AgreementTerms } from "@/components/AgreementTerms";
@@ -37,9 +38,12 @@ function CameraIcon({ className }: { className?: string }) {
 
 type InputMode = "upload" | "paste" | "camera";
 
-export default function AgreementPage() {
+function AgreementPageContent() {
   const t = useTranslations();
   const { locale } = useAppLocale();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isSample = searchParams.get("sample") === "1";
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const [inputMode, setInputMode] = useState<InputMode>("upload");
@@ -58,7 +62,7 @@ export default function AgreementPage() {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sample") === "1") {
+    if (isSample) {
       setAgreementText(
         "TENANCY AGREEMENT\nMonthly Rent: PKR 45,000\nSecurity Deposit: PKR 135,000 (3 months)\nNotice Period: 15 days\nClause 7: Landlord may forfeit the entire security deposit for any paint fade or normal wear and tear.\nClause 11: Landlord may enter the premises at any time without prior notice.\nClause 14: Tenant is responsible for all structural and plumbing repairs regardless of cause."
       );
@@ -93,7 +97,11 @@ export default function AgreementPage() {
       });
       setSubmitted(true);
       setInputExpanded(false);
+      setError(null);
     }
+  }, [isSample, locale]);
+
+  useEffect(() => {
     const abortActive = () => {
       abortRef.current?.abort();
     };
@@ -179,6 +187,9 @@ export default function AgreementPage() {
     setInputExpanded(true);
     setError(null);
     setTurnstileToken(null);
+    if (isSample) {
+      router.replace("/agreement");
+    }
   };
 
   const isCollapsed = submitted && result && !inputExpanded;
@@ -474,5 +485,13 @@ export default function AgreementPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function AgreementPage() {
+  return (
+    <Suspense fallback={null}>
+      <AgreementPageContent />
+    </Suspense>
   );
 }
