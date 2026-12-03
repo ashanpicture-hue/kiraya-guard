@@ -270,5 +270,17 @@
   "pdfReadyForReview": "PDF ready for review",
   "agreementAnalyzedLabel": "Agreement analyzed",
   "pastedAgreementSummary": "Pasted agreement text",
-  "editInput": "Edit input"
+  "editInput": "Edit input",
+  "uploadPhotosPrimary": "Upload from Gallery",
+  "useLiveCamera": "Use Live Camera",
+  "cameraOrGalleryHint": "Upload HDR/wide photos taken with your phone camera, or capture live.",
+  "multiRoomChecklistTitle": "Room inspection progress",
+  "multiRoomProgressCount": "{done} of {total} standard rooms documented",
+  "moveoutUnlockedHint": "Move-out comparison unlocked",
+  "minOneRoomHint": "Inspect at least 1 room to unlock Move-out",
+  "roomOtherCustom": "Other (custom name)",
+  "customRoomLabel": "Custom room name",
+  "selectRoomToUnlockPhotos": "Select a room above to unlock photo upload or camera",
+  "selectRoomToUnlockPhotosDesc": "Choose one of the room chips (or Other) so every photo is tagged to the right room.",
+  "voiceNoteClarify": "Converts speech to text notes attached to this room report"
 }

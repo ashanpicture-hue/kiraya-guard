@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useCallback } from "react";
-import { Camera as CameraIcon, Square } from "./icons";
+import { Camera as CameraIcon, Square, ArrowRight } from "./icons";
 import { Button } from "./ui/button";
 import { useTranslations } from "next-intl";
 import { downscaleImage, cn } from "@/lib/utils";
@@ -90,7 +90,13 @@ export function CameraFrame({ onFrameCaptured, disabled, className }: CameraFram
   };
 
   return (
-    <div className={cn("relative aspect-video rounded-xl overflow-hidden border-2 border-dashed border-[var(--border-hairline)] bg-[#fbf9f5]", className)}>
+    <div
+      className={cn(
+        "relative rounded-2xl overflow-hidden border-2 border-dashed border-[var(--border-hairline)] bg-[#fbf9f5]",
+        isCameraOn ? "aspect-video" : "p-5 sm:p-6",
+        className
+      )}
+    >
       <video
         ref={videoRef}
         autoPlay
@@ -109,31 +115,53 @@ export function CameraFrame({ onFrameCaptured, disabled, className }: CameraFram
       />
 
       {!isCameraOn && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center gap-3">
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={startCamera}
-            className="kg-press flex flex-col items-center gap-2 px-5 py-3 rounded-xl bg-[var(--accent-emerald)] text-white shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <CameraIcon className="h-6 w-6" aria-hidden="true" />
-            <span className="text-sm font-bold">{t("tapToStartCamera")}</span>
-          </button>
-          <p className="text-xs text-[var(--ink-muted)] max-w-xs">
+        <div className="flex flex-col items-center justify-center text-center gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-md">
+            {/* Primary Gallery Upload Option */}
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => fileInputRef.current?.click()}
+              className="kg-press flex items-center justify-center gap-2.5 px-4 min-h-[52px] rounded-xl bg-[var(--accent-emerald)] text-white shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-sm font-bold"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                <circle cx="9" cy="9" r="2" />
+                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+              </svg>
+              <span>{t("uploadPhotosPrimary")}</span>
+            </button>
+
+            {/* Equal Secondary Live Camera Option */}
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={startCamera}
+              className="kg-press flex items-center justify-center gap-2.5 px-4 min-h-[52px] rounded-xl border border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] shadow-xs hover:bg-[#f3efe6] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold"
+            >
+              <CameraIcon className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <span>{t("useLiveCamera")}</span>
+            </button>
+          </div>
+
+          <p className="text-xs text-[var(--ink-muted)] max-w-sm leading-relaxed">
             {cameraError ? (
-              <span className="text-amber-800 font-medium">{cameraError}</span>
+              <span className="text-amber-900 font-medium">{cameraError}</span>
             ) : (
-              t("cameraPermissionHint")
+              t("cameraOrGalleryHint")
             )}
           </p>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => fileInputRef.current?.click()}
-            className="text-xs font-semibold text-[var(--accent-emerald)] underline hover:opacity-80 cursor-pointer disabled:opacity-50"
-          >
-            {t("uploadFromGallery")}
-          </button>
         </div>
       )}
 

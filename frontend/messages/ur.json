@@ -270,5 +270,17 @@
   "pdfReadyForReview": "PDF جائزے کے لیے تیار ہے",
   "agreementAnalyzedLabel": "معاہدے کا تجزیہ مکمل",
   "pastedAgreementSummary": "پیسٹ کیا گیا معاہدہ متن",
-  "editInput": "ان پٹ تبدیل کریں"
+  "editInput": "ان پٹ تبدیل کریں",
+  "uploadPhotosPrimary": "گیلری سے اپلوڈ کریں",
+  "useLiveCamera": "لائیو کیمرہ استعمال کریں",
+  "cameraOrGalleryHint": "اپنے فون کے کیمرے سے لی گئی واضح تصاویر اپلوڈ کریں یا لائیو تصویر لیں۔",
+  "multiRoomChecklistTitle": "کمروں کے معائنے کی پیش رفت",
+  "multiRoomProgressCount": "{total} میں سے {done} معیاری کمرے ریکارڈ ہو چکے ہیں",
+  "moveoutUnlockedHint": "خالی کرنے کا موازنہ کھل چکا ہے",
+  "minOneRoomHint": "اگلے مرحلے کے لیے کم از کم 1 کمرہ محفوظ کریں",
+  "roomOtherCustom": "دیگر (اپنا نام لکھیں)",
+  "customRoomLabel": "کمرے کا حسبِ ضرورت نام",
+  "selectRoomToUnlockPhotos": "تصاویر اپلوڈ یا کیمرہ کھولنے کے لیے اوپر سے کمرہ منتخب کریں",
+  "selectRoomToUnlockPhotosDesc": "کسی کمرے کو منتخب کریں تاکہ ہر تصویر درست کمرے کے ساتھ محفوظ ہو سکے۔",
+  "voiceNoteClarify": "بولے گئے الفاظ کو تحریری نوٹ میں بدل کر کمرے کی رپورٹ سے جوڑتا ہے"
 }

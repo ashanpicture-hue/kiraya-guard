@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { CameraFrame } from "@/components/CameraFrame";
 import { DefectList } from "@/components/DefectList";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { ScanGateOverlay } from "@/components/MotionEffects";
-import { CheckCircle2, ShieldCheck, ArrowRight } from "@/components/icons";
+import { CheckCircle2, ShieldCheck, ArrowRight, Camera } from "@/components/icons";
 import { ErrorState } from "@/components/ErrorState";
 import { postInspect, saveCaseLocally } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -50,13 +50,18 @@ export default function InspectPage() {
   const [error, setError] = useState<string | null>(null);
   const narrationRef = useRef("");
   const resultsRef = useRef<HTMLElement>(null);
+  const customRoomInputRef = useRef<HTMLInputElement>(null);
 
   const activeRoom = room === "Other" ? customRoom.trim() : room;
   const canSubmit = !loading && !!activeRoom && frames.length > 0;
 
-  const missingReason = !activeRoom && frames.length === 0
-    ? t("missingBoth")
-    : !activeRoom
+  useEffect(() => {
+    if (room === "Other") {
+      customRoomInputRef.current?.focus();
+    }
+  }, [room]);
+
+  const missingReason = !activeRoom
     ? t("missingRoom")
     : frames.length === 0
     ? t("missingPhoto")
@@ -74,8 +79,9 @@ export default function InspectPage() {
   };
 
   const handleMic = (transcript: string) => {
-    narrationRef.current = transcript;
-    setNarration(transcript);
+    const next = narrationRef.current ? `${narrationRef.current} ${transcript}` : transcript;
+    narrationRef.current = next;
+    setNarration(next);
   };
 
   const handleSubmit = async () => {
@@ -86,7 +92,7 @@ export default function InspectPage() {
       const res = await postInspect({
         room: activeRoom,
         frames: frames.map((f) => f.dataUrl),
-        narration: narrationRef.current || undefined,
+        narration: narrationRef.current.trim() || undefined,
       });
       const checker = res.result;
       const payload = checker?.data ?? checker;
@@ -135,18 +141,15 @@ export default function InspectPage() {
     setError(null);
   };
 
+  const completedStandardCount = ROOM_CHIPS.filter((c) => inspectedRooms.includes(c.id)).length;
+  const progressPct = Math.round((completedStandardCount / ROOM_CHIPS.length) * 100);
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       <JourneyStepper currentStep={2} />
 
       {/* Header + Why statement */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-mono font-semibold text-[var(--accent-brass)]">02</span>
-          <span className="text-xs font-semibold text-[var(--accent-emerald)]">
-            {t("roomsInspected")}: {inspectedRooms.length}
-          </span>
-        </div>
         <h1 className="text-2xl font-bold text-[var(--ink-primary)]">{t("inspectTitle")}</h1>
         <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
           {t("inspectWhy")}{" "}
@@ -156,18 +159,76 @@ export default function InspectPage() {
         </p>
       </div>
 
+      {/* Visual Multi-Room Progress Checklist */}
+      <section
+        aria-label={t("multiRoomChecklistTitle")}
+        className="rounded-2xl border border-[var(--border-hairline)] bg-white p-4 space-y-3 shadow-sm"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-[var(--ink-primary)]">
+            {t("multiRoomProgressCount", { done: inspectedRooms.length, total: ROOM_CHIPS.length })}
+          </div>
+          <span className="text-[11px] text-[var(--ink-muted)]">
+            {inspectedRooms.length > 0 ? t("moveoutUnlockedHint") : t("minOneRoomHint")}
+          </span>
+        </div>
+
+        <div className="h-1.5 w-full rounded-full bg-[#f3efe6] overflow-hidden" aria-hidden="true">
+          <div
+            className="h-full rounded-full bg-[var(--accent-emerald)] transition-all duration-300"
+            style={{ width: `${Math.max(progressPct, inspectedRooms.length > 0 ? 16 : 0)}%` }}
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {ROOM_CHIPS.map((chip) => {
+            const isDone = inspectedRooms.includes(chip.id);
+            const isInProgress = room === chip.id && !isDone;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setRoom(chip.id)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer",
+                  isDone
+                    ? "bg-emerald-50 border-emerald-200 text-[#0f3d2e]"
+                    : isInProgress
+                    ? "bg-amber-50 border-amber-300 text-amber-900"
+                    : "bg-[#fbf9f5] border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                )}
+              >
+                {isDone ? (
+                  <CheckCircle2 className="h-3 w-3 text-[#0f3d2e]" aria-hidden="true" />
+                ) : (
+                  <span
+                    className={cn(
+                      "h-2 w-2 rounded-full",
+                      isInProgress ? "bg-amber-500" : "bg-stone-300"
+                    )}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{t(chip.key)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Main Inspection Card */}
       <div className={cn("relative rounded-2xl border border-[var(--border-hairline)] bg-white p-5 space-y-5 shadow-sm transition-opacity", loading && "opacity-60 pointer-events-none select-none")}>
         <ScanGateOverlay active={loading} label={t("analyzingRoomPhotos")} />
 
         {/* 1. Room Chips */}
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <label className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
             {t("step1SelectRoom")}
           </label>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("step1SelectRoom")}>
-            {[...ROOM_CHIPS, { id: "Other", key: "roomOther" as const }].map((chip) => {
+            {[...ROOM_CHIPS, { id: "Other", key: "roomOtherCustom" as const }].map((chip) => {
               const selected = room === chip.id;
+              const isDone = inspectedRooms.includes(chip.id);
               return (
                 <button
                   key={chip.id}
@@ -177,30 +238,43 @@ export default function InspectPage() {
                   disabled={loading}
                   onClick={() => setRoom(chip.id)}
                   className={cn(
-                    "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
+                    "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5",
                     selected
                       ? "bg-[var(--accent-emerald)] text-white border-[var(--accent-emerald)] shadow-sm"
+                      : isDone
+                      ? "bg-emerald-50/70 text-[#0f3d2e] border-emerald-200 hover:border-[var(--accent-emerald)]"
                       : "bg-[#fbf9f5] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent-emerald)]/40"
                   )}
                 >
-                  {t(chip.key)}
+                  {isDone && !selected && (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#0f3d2e]" aria-hidden="true" />
+                  )}
+                  <span>{t(chip.key)}</span>
                 </button>
               );
             })}
           </div>
+
           {room === "Other" && (
-            <input
-              type="text"
-              placeholder={t("customRoomPlaceholder")}
-              value={customRoom}
-              disabled={loading}
-              onChange={(e) => setCustomRoom(e.target.value)}
-              className="w-full h-11 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-3 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent-emerald)]"
-            />
+            <div className="space-y-1.5 pt-1 kg-animate-enter">
+              <label htmlFor="custom-room-input" className="text-xs font-semibold text-[var(--ink-primary)]">
+                {t("customRoomLabel")}
+              </label>
+              <input
+                ref={customRoomInputRef}
+                id="custom-room-input"
+                type="text"
+                placeholder={t("customRoomPlaceholder")}
+                value={customRoom}
+                disabled={loading}
+                onChange={(e) => setCustomRoom(e.target.value)}
+                className="w-full h-11 rounded-xl border border-[var(--accent-emerald)]/50 bg-[#fbf9f5] px-3 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent-emerald)]"
+              />
+            </div>
           )}
         </div>
 
-        {/* 2. Photo Guidance + Camera */}
+        {/* 2. Photo Guidance + Camera (Gated behind Step 1 Room Selection) */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <label className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
@@ -211,12 +285,26 @@ export default function InspectPage() {
             </span>
           </div>
 
-          <div className="rounded-xl bg-[#fdf8ee] border border-[var(--accent-brass)]/25 px-3.5 py-2.5 text-xs text-[var(--ink-muted)]">
-            <span className="font-semibold text-[var(--ink-primary)]">{t("whatToPhotograph")}</span>{" "}
-            {t("whatToPhotographDesc")}
-          </div>
+          {!activeRoom ? (
+            <div className="rounded-2xl border-2 border-dashed border-[var(--border-hairline)] bg-[#fbf9f5] p-6 text-center space-y-2">
+              <Camera className="h-6 w-6 text-[var(--ink-muted)] mx-auto" aria-hidden="true" />
+              <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                {t("selectRoomToUnlockPhotos")}
+              </p>
+              <p className="text-xs text-[var(--ink-muted)] max-w-sm mx-auto">
+                {t("selectRoomToUnlockPhotosDesc")}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="rounded-xl bg-[#fdf8ee] border border-[var(--accent-brass)]/25 px-3.5 py-2.5 text-xs text-[var(--ink-muted)]">
+                <span className="font-semibold text-[var(--ink-primary)]">{t("whatToPhotograph")}</span>{" "}
+                {t("whatToPhotographDesc")}
+              </div>
 
-          <CameraFrame onFrameCaptured={handleFrame} disabled={loading} />
+              <CameraFrame onFrameCaptured={handleFrame} disabled={loading} />
+            </>
+          )}
 
           {/* Multi-photo thumbnail strip */}
           {frames.length > 0 && (
@@ -234,7 +322,7 @@ export default function InspectPage() {
                       disabled={loading}
                       onClick={() => removeFrame(idx)}
                       aria-label={`Remove photo ${idx + 1}`}
-                      className="absolute top-1 end-1 h-5 w-5 rounded-full bg-black/65 text-white text-[10px] flex items-center justify-center hover:bg-black/85"
+                      className="absolute top-1 end-1 h-5 w-5 rounded-full bg-black/65 text-white text-[10px] flex items-center justify-center hover:bg-black/85 cursor-pointer"
                     >
                       ✕
                     </button>
@@ -245,31 +333,51 @@ export default function InspectPage() {
           )}
         </div>
 
-        {/* 3. Labeled Voice Note */}
+        {/* 3. Labeled Voice-to-Text Note */}
         <div className="space-y-2">
-          <label className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-            {t("step3VoiceNote")}
-          </label>
-          <div className="flex gap-3 items-center">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <label htmlFor="inspect-voice-note" className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+              {t("step3VoiceNote")}
+            </label>
+            <span className="text-[11px] text-[var(--ink-muted)]">
+              {t("voiceNoteClarify")}
+            </span>
+          </div>
+
+          <div className="flex gap-2.5 items-start">
             <MicButton
               onResult={handleMic}
-              className="h-11 w-11 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] shrink-0"
+              label={t("speakText")}
+              className="h-11 px-3.5 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] shrink-0"
             />
-            {narration ? (
-              <div className="flex-1 p-3 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] text-sm flex items-center justify-between gap-2">
-                <span>{narration}</span>
-                <ListenButton text={narration} className="h-8 w-8 rounded-full shrink-0" />
-              </div>
-            ) : (
-              <span className="text-xs text-[var(--ink-muted)]">
-                {t("voiceNoteHint")}
-              </span>
-            )}
+            <div className="flex-1 space-y-1.5">
+              <textarea
+                id="inspect-voice-note"
+                value={narration}
+                disabled={loading}
+                onChange={(e) => {
+                  narrationRef.current = e.target.value;
+                  setNarration(e.target.value);
+                }}
+                placeholder={t("voiceNoteHint")}
+                rows={2}
+                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] p-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--accent-emerald)] resize-none"
+              />
+              {narration.trim() && (
+                <div className="flex justify-end">
+                  <ListenButton
+                    text={narration}
+                    label={t("listen")}
+                    ariaLabel={t("listen")}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Submit + Disabled Reason */}
-        <div className="space-y-2 pt-1 sticky bottom-4 z-10">
+        <div className="space-y-2 pt-1">
           {missingReason && !loading && (
             <p className="text-center text-xs text-[var(--ink-muted)]">{missingReason}</p>
           )}
@@ -308,26 +416,6 @@ export default function InspectPage() {
             { label: t("moveout"), href: "/moveout", icon: "moveout" },
           ]}
         />
-      )}
-
-      {/* Completed rooms strip */}
-      {inspectedRooms.length > 0 && (
-        <div className="space-y-1.5">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-            Inspected rooms
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {inspectedRooms.map((r) => (
-              <span
-                key={r}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800"
-              >
-                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                {r} ✓
-              </span>
-            ))}
-          </div>
-        </div>
       )}
 
       {/* Results */}
