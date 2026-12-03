@@ -1,4 +1,5 @@
 import { authHeaders } from "@/lib/auth";
+import { refreshAuthSession } from "@/lib/supabase";
 
 const rawApiUrl = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
@@ -63,7 +64,17 @@ async function loggedFetch(
   const method = init?.method || "GET";
   console.log(`[KirayaGuard API] -> ${method} ${input}`);
   try {
-    const res = await fetch(input, init);
+    let res = await fetch(input, init);
+    if (res.status === 401 && init?.headers && "Authorization" in (init.headers as Record<string, string>)) {
+      const refreshed = await refreshAuthSession(true);
+      if (refreshed?.access_token) {
+        const nextHeaders = {
+          ...(init.headers as Record<string, string>),
+          Authorization: `Bearer ${refreshed.access_token}`,
+        };
+        res = await fetch(input, { ...init, headers: nextHeaders });
+      }
+    }
     console.log(`[KirayaGuard API] <- ${res.status} ${method} ${input}`);
     return res;
   } catch (err) {

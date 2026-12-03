@@ -131,3 +131,36 @@ export async function completeOAuthFromHash(hash: string): Promise<AuthSession> 
   saveSession(session);
   return session;
 }
+
+export async function refreshAuthSession(force = false): Promise<AuthSession | null> {
+  if (typeof window === "undefined" || !isSupabaseConfigured()) return null;
+  try {
+    const raw = localStorage.getItem("kg_session");
+    if (!raw) return null;
+    const current: AuthSession = JSON.parse(raw);
+    if (!current?.refresh_token) return null;
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!force && current.expires_at && current.expires_at - 60 > nowSec) {
+      return current;
+    }
+
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ refresh_token: current.refresh_token }),
+    });
+    if (!res.ok) return null;
+    const data: AuthSession = await res.json();
+    if (data?.access_token) {
+      saveSession(data);
+      return data;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

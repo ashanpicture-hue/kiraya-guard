@@ -285,9 +285,29 @@ async def _verify_turnstile(token: Optional[str], remote_ip: str) -> None:
 _SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "")
 
 
+def _verify_via_supabase_api(credentials: str) -> Optional[dict]:
+    """Verify a Supabase JWT (ES256/RS256/HS256) via Supabase Auth API."""
+    from services.supabase_client import get_supabase
+
+    sb = get_supabase()
+    if sb is None:
+        return None
+    res = sb.auth.get_user(credentials)
+    user = getattr(res, "user", None)
+    if user and getattr(user, "id", None):
+        return {
+            "sub": str(user.id),
+            "role": getattr(user, "role", None) or "authenticated",
+            "email": getattr(user, "email", None),
+        }
+    return None
+
+
 def _verify_bearer(credentials: Optional[str]) -> dict:
     """Verify a Supabase JWT token and return its payload."""
-    if not _SUPABASE_JWT_SECRET:
+    from services.supabase_client import get_supabase
+
+    if not _SUPABASE_JWT_SECRET and get_supabase() is None:
         if _is_production() and os.getenv("ALLOW_DEV_AUTH_BYPASS", "").strip().lower() != "true":
             logger.error("[AUTH] SUPABASE_JWT_SECRET not set in production")
             raise HTTPException(status_code=503, detail="Authentication service not configured.")
@@ -311,24 +331,28 @@ def _verify_bearer(credentials: Optional[str]) -> dict:
 
         header_raw, payload_raw, sig_raw = parts
         header = json.loads(_b64url_decode(header_raw))
-        if header.get("alg") not in ("HS256",):
-            raise ValueError(f"unsupported alg: {header.get('alg')}")
+        alg = header.get("alg")
 
-        signing_input = f"{header_raw}.{payload_raw}".encode()
-        expected_sig = hmac.new(
-            _SUPABASE_JWT_SECRET.encode(), signing_input, hashlib.sha256
-        ).digest()
-        actual_sig = _b64url_decode(sig_raw)
-        if not hmac.compare_digest(expected_sig, actual_sig):
-            raise ValueError("signature mismatch")
+        if alg == "HS256" and _SUPABASE_JWT_SECRET:
+            signing_input = f"{header_raw}.{payload_raw}".encode()
+            expected_sig = hmac.new(
+                _SUPABASE_JWT_SECRET.encode(), signing_input, hashlib.sha256
+            ).digest()
+            actual_sig = _b64url_decode(sig_raw)
+            if not hmac.compare_digest(expected_sig, actual_sig):
+                raise ValueError("signature mismatch")
 
-        payload = json.loads(_b64url_decode(payload_raw))
+            payload = json.loads(_b64url_decode(payload_raw))
+            exp = payload.get("exp")
+            if exp and time.time() > exp:
+                raise ValueError("token expired")
+            return payload
 
-        exp = payload.get("exp")
-        if exp and time.time() > exp:
-            raise ValueError("token expired")
-
-        return payload
+        # Asymmetric JWTs (ES256 / RS256) or missing local HS256 secret: verify via Supabase Auth
+        verified = _verify_via_supabase_api(credentials)
+        if verified:
+            return verified
+        raise ValueError(f"unsupported alg or invalid token: {alg}")
     except HTTPException:
         raise
     except Exception as exc:

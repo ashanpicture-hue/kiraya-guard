@@ -88,6 +88,20 @@ def test_security_headers_present():
     assert cases_resp.headers.get("Cache-Control") == "no-store"
 
 
+def test_es256_jwt_falls_back_to_supabase_auth(monkeypatch):
+    import base64
+    import json
+
+    monkeypatch.setattr(main, "_SUPABASE_JWT_SECRET", "some-hs256-secret")
+    header = base64.urlsafe_b64encode(json.dumps({"alg": "ES256", "typ": "JWT"}).encode()).decode().rstrip("=")
+    payload = base64.urlsafe_b64encode(json.dumps({"sub": "user-123"}).encode()).decode().rstrip("=")
+    fake_es256 = f"{header}.{payload}.fakesig"
+
+    with patch("main._verify_via_supabase_api", return_value={"sub": "user-123", "role": "authenticated"}):
+        claims = main._verify_bearer(fake_es256)
+    assert claims["sub"] == "user-123"
+
+
 def test_inspect_rate_limit_enforced(monkeypatch):
     with main._ip_lock:
         main._IP_WINDOWS.clear()

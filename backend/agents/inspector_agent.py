@@ -18,7 +18,7 @@ from .runner_helper import InvalidImageError, run_agent
 
 logger = logging.getLogger(__name__)
 
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 MAX_FRAMES = 12
 
 
