@@ -119,6 +119,17 @@ body {
   overflow-x: hidden;
 }
 
+/* Nastaliq Urdu has tall ascenders & deep descenders; prevent vertical glyph clipping in RTL */
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3 {
+  line-height: 2.05;
+}
+
+[dir="rtl"] p {
+  line-height: 1.95;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent-emerald);
   outline-offset: 2px;

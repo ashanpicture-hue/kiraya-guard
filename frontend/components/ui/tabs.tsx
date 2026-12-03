@@ -55,7 +55,7 @@ const TabsList = React.forwardRef<
     role="tablist"
     data-slot="tabs-list"
     className={cn(
-      "inline-flex w-full sm:w-auto items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[#f3efe6]/80 p-1",
+      "inline-flex w-full sm:w-auto items-center gap-1.5 rounded-xl border border-[#dcd5c7] bg-[#efe9dc] p-1.5",
       className
     )}
     {...props}
@@ -84,11 +84,11 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
           ctx.onValueChange(value);
         }}
         className={cn(
-          "inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg px-3.5 min-h-[38px] text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+          "group inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-lg px-4 min-h-[42px] text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-emerald)]",
           active
-            ? "bg-white text-[var(--ink-primary)] shadow-sm"
-            : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]",
+            ? "bg-[var(--accent-emerald)] text-white shadow-sm ring-1 ring-[var(--accent-emerald)]"
+            : "text-[var(--ink-primary)]/75 hover:text-[var(--ink-primary)] hover:bg-white/75",
           className
         )}
         {...props}

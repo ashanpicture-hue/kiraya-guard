@@ -176,8 +176,8 @@ export function AiPromptBox() {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder={t("aiPromptPlaceholder")}
-            rows={3}
-            className="border-0 p-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 text-sm sm:text-base bg-transparent min-h-[76px]"
+            rows={2}
+            className="border-0 p-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 text-sm sm:text-base bg-transparent min-h-[54px]"
           />
 
           {listening && <VoiceWaveformPill label={t("listeningNow")} />}
@@ -213,10 +213,10 @@ export function AiPromptBox() {
 
           <Button
             type="submit"
-            className="rounded-xl min-h-[40px] px-5 bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-semibold"
+            className="rounded-xl min-h-[40px] px-5 gap-2.5 bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-semibold"
           >
             <span>{t("askQuestionCta")}</span>
-            <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+            <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
           </Button>
         </div>
       </form>

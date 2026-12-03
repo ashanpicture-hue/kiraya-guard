@@ -13,14 +13,14 @@ export function ProductPreview() {
   return (
     <FadeContent delay={60} yOffset={12}>
       <section aria-labelledby="product-preview-heading" className="space-y-5">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <h2
             id="product-preview-heading"
-            className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--ink-primary)]"
+            className="text-xl sm:text-2xl font-bold tracking-tight rtl:tracking-normal text-[var(--ink-primary)] leading-snug rtl:leading-[2.1]"
           >
             {t("previewHeading")}
           </h2>
-          <p className="text-sm text-[var(--ink-muted)] max-w-[60ch]">
+          <p className="text-sm text-[var(--ink-muted)] max-w-[60ch] leading-relaxed rtl:leading-[2.0]">
             {t("previewSubheading")}
           </p>
         </div>
@@ -28,15 +28,15 @@ export function ProductPreview() {
         <Tabs defaultValue="agreement" className="gap-5">
           <TabsList>
             <TabsTrigger value="agreement">
-              <FileText className="size-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <FileText className="size-4 text-[var(--accent-emerald)] group-data-[state=active]:text-white" aria-hidden="true" />
               <span>{t("agreement")}</span>
             </TabsTrigger>
             <TabsTrigger value="inspection">
-              <Camera className="size-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <Camera className="size-4 text-[var(--accent-emerald)] group-data-[state=active]:text-white" aria-hidden="true" />
               <span>{t("previewTabInspection")}</span>
             </TabsTrigger>
             <TabsTrigger value="moveout">
-              <ArrowLeftRight className="size-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <ArrowLeftRight className="size-4 text-[var(--accent-emerald)] group-data-[state=active]:text-white" aria-hidden="true" />
               <span>{t("moveout")}</span>
             </TabsTrigger>
           </TabsList>
@@ -56,10 +56,10 @@ export function ProductPreview() {
                 </p>
                 <Link
                   href="/agreement"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-emerald)] hover:underline underline-offset-4 pt-1"
+                  className="inline-flex items-center gap-2.5 text-sm font-semibold text-[var(--accent-emerald)] hover:underline underline-offset-4 pt-1"
                 >
                   <span>{t("previewAgreementCta")}</span>
-                  <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+                  <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </div>
 
@@ -75,21 +75,21 @@ export function ProductPreview() {
                 <div className="grid sm:grid-cols-3 gap-2.5 text-xs">
                   <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
                     <div className="text-[var(--ink-muted)]">{t("rent")}</div>
-                    <div className="font-bold text-[var(--ink-primary)] tabular-nums mt-0.5">PKR 75,000</div>
+                    <div className="font-bold text-[var(--ink-primary)] tabular-nums mt-0.5">{t("sampleRentValue")}</div>
                   </div>
                   <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
                     <div className="text-[var(--ink-muted)]">{t("deposit")}</div>
-                    <div className="font-bold text-[var(--ink-primary)] tabular-nums mt-0.5">PKR 150,000</div>
+                    <div className="font-bold text-[var(--ink-primary)] tabular-nums mt-0.5">{t("sampleDepositValue")}</div>
                   </div>
                   <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
                     <div className="text-[var(--ink-muted)]">{t("noticePeriod")}</div>
-                    <div className="font-bold text-[var(--ink-primary)] mt-0.5">1 month</div>
+                    <div className="font-bold text-[var(--ink-primary)] tabular-nums mt-0.5">{t("sampleNoticeValue")}</div>
                   </div>
                 </div>
                 <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs space-y-1">
                   <div className="font-bold text-amber-900">{t("exampleFlaggedClause")}</div>
-                  <p className="text-[var(--ink-primary)]">
-                    &ldquo;Landlord may retain full security deposit for any repainting regardless of tenancy duration.&rdquo;
+                  <p className="text-[var(--ink-primary)] leading-relaxed rtl:leading-[1.95]">
+                    {t("samplePreviewClauseQuote")}
                   </p>
                 </div>
               </div>
@@ -111,23 +111,23 @@ export function ProductPreview() {
                 </p>
                 <Link
                   href="/inspect"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-emerald)] hover:underline underline-offset-4 pt-1"
+                  className="inline-flex items-center gap-2.5 text-sm font-semibold text-[var(--accent-emerald)] hover:underline underline-offset-4 pt-1"
                 >
                   <span>{t("previewInspectCta")}</span>
-                  <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+                  <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </div>
 
               <div className="lg:col-span-7 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5 text-xs">
-                  <span className="font-semibold text-[var(--ink-primary)]">Living Room · Move-in</span>
+                  <span className="font-semibold text-[var(--ink-primary)]">{t("sampleRoomHeader")}</span>
                   <span className="font-mono text-[var(--ink-muted)]">{t("photosWithTimestamps")}</span>
                 </div>
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
                     <div>
-                      <div className="font-semibold text-[var(--ink-primary)]">Hairline crack near window frame</div>
-                      <div className="text-[var(--ink-muted)] font-mono text-[11px]">Frame #02 · 14:22 PKT</div>
+                      <div className="font-semibold text-[var(--ink-primary)]">{t("sampleDefect1Title")}</div>
+                      <div dir="ltr" className="text-[var(--ink-muted)] font-mono text-[11px]">{t("sampleDefect1Meta")}</div>
                     </div>
                     <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                       {t("medium")}
@@ -135,8 +135,8 @@ export function ProductPreview() {
                   </div>
                   <div className="flex items-center justify-between rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
                     <div>
-                      <div className="font-semibold text-[var(--ink-primary)]">Scuff mark on baseboard</div>
-                      <div className="text-[var(--ink-muted)] font-mono text-[11px]">Frame #04 · 14:23 PKT</div>
+                      <div className="font-semibold text-[var(--ink-primary)]">{t("sampleDefect2Title")}</div>
+                      <div dir="ltr" className="text-[var(--ink-muted)] font-mono text-[11px]">{t("sampleDefect2Meta")}</div>
                     </div>
                     <span className="rounded bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-700">
                       {t("low")}
@@ -162,10 +162,10 @@ export function ProductPreview() {
                 </p>
                 <Link
                   href="/moveout"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-emerald)] hover:underline underline-offset-4 pt-1"
+                  className="inline-flex items-center gap-2.5 text-sm font-semibold text-[var(--accent-emerald)] hover:underline underline-offset-4 pt-1"
                 >
                   <span>{t("previewMoveoutCta")}</span>
-                  <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+                  <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </div>
 
@@ -175,14 +175,14 @@ export function ProductPreview() {
                   <span className="font-mono text-[var(--accent-emerald)] font-semibold">{t("normalWear")}</span>
                 </div>
                 <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-3 text-xs space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[var(--ink-primary)]">Wall paint fading (24 months)</span>
-                    <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-[#0f3d2e]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--ink-primary)]">{t("sampleMoveoutItemTitle")}</span>
+                    <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-[#0f3d2e] shrink-0">
                       {t("normalWear")}
                     </span>
                   </div>
-                  <p className="text-[var(--ink-muted)]">
-                    Gradual sun fading matches normal wear-and-tear; deposit return demand letter ready to print or share.
+                  <p className="text-[var(--ink-muted)] leading-relaxed rtl:leading-[1.95]">
+                    {t("sampleMoveoutItemDesc")}
                   </p>
                 </div>
               </div>
