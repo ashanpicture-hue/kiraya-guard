@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Noto_Nastaliq_Urdu } from "next/font/google";
 import { IntlProviderWrapper } from "@/components/IntlProviderWrapper";
 import { AppHeader } from "@/components/AppHeader";
+import { AppFooter } from "@/components/AppFooter";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import "./globals.css";
@@ -132,17 +133,7 @@ export default function RootLayout({
           <main id="main-content" tabIndex={-1} className="flex-1 pb-20 sm:pb-0 outline-none">
             {children}
           </main>
-          <footer className="border-t border-[var(--border-hairline)] bg-[#fbf9f5] py-4 px-4 text-center text-xs text-[var(--ink-muted)] pb-24 sm:pb-4 print:hidden">
-            <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-              <span>Kiraya Guard — Informational tool only, not legal advice.</span>
-              <nav className="flex items-center gap-4" aria-label="Legal">
-                <a href="/about" className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline">About</a>
-                <a href="/terms" className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline">Terms of Use</a>
-                <a href="/privacy" className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline">Privacy Policy</a>
-                <a href="/cookies" className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline">Cookies</a>
-              </nav>
-            </div>
-          </footer>
+          <AppFooter />
           <AnalyticsTracker />
         </IntlProviderWrapper>
       </body>

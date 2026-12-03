@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { DemandLetter } from "@/components/DemandLetter";
+import { getAccessToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 function PrinterIcon({ className }: { className?: string }) {
@@ -50,6 +51,11 @@ export default function LetterPage() {
   const [tenantSignature, setTenantSignature] = useState("");
 
   useEffect(() => {
+    if (!getAccessToken()) {
+      setHtml("");
+      setEditText("");
+      return;
+    }
     try {
       const stored = localStorage.getItem("kg_letter");
       if (stored) {

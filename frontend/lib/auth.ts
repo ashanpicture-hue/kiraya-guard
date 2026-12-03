@@ -36,10 +36,25 @@ export function authHeaders(): Record<string, string> {
   return { Authorization: `Bearer ${token}` };
 }
 
-/** Clear the stored session (sign out). */
+/** Clear the stored session and all cached user rental data (sign out). */
 export function clearSession(): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.removeItem("kg_session");
+    const keysToRemove: string[] = [
+      "kg_session",
+      "kg_cases",
+      "kg_letter",
+      "kg_deposit_amount",
+    ];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("kg_case_") || k.startsWith("sb-"))) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+    window.dispatchEvent(new Event("storage"));
   } catch {}
 }

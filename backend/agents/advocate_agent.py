@@ -3,9 +3,12 @@ deposit-return demand letter in Urdu."""
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
+import re
+from html.parser import HTMLParser
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
@@ -72,6 +75,69 @@ def _sanitize_record(record: dict) -> dict:
     return sanitized
 
 
+_ALLOWED_TAGS = frozenset({"div", "p", "ul", "ol", "li", "strong", "b", "em", "br", "span"})
+_VOID_TAGS = frozenset({"br"})
+_DROP_CONTENT_TAGS = frozenset({"script", "style", "iframe", "object", "embed", "svg", "math"})
+
+
+class _LetterSanitizer(HTMLParser):
+    """Allowlist HTML sanitizer for LLM-generated demand letters."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.out: list[str] = []
+        self._drop_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, Optional[str]]]) -> None:
+        t = tag.lower()
+        if t in _DROP_CONTENT_TAGS:
+            self._drop_depth += 1
+            return
+        if self._drop_depth or t not in _ALLOWED_TAGS:
+            return
+        safe_attrs: list[str] = []
+        for k, v in attrs:
+            kl = k.lower()
+            if kl == "dir" and v and v.lower() in ("ltr", "rtl", "auto"):
+                safe_attrs.append(f'dir="{v.lower()}"')
+            elif kl == "lang" and v and re.fullmatch(r"[A-Za-z0-9-]{1,15}", v):
+                safe_attrs.append(f'lang="{v}"')
+        attr_str = (" " + " ".join(safe_attrs)) if safe_attrs else ""
+        self.out.append(f"<{t}{attr_str}>")
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in _DROP_CONTENT_TAGS:
+            if self._drop_depth > 0:
+                self._drop_depth -= 1
+            return
+        if self._drop_depth or t not in _ALLOWED_TAGS or t in _VOID_TAGS:
+            return
+        self.out.append(f"</{t}>")
+
+    def handle_data(self, data: str) -> None:
+        if not self._drop_depth:
+            self.out.append(html.escape(data, quote=False))
+
+    def handle_entityref(self, name: str) -> None:
+        if not self._drop_depth:
+            self.out.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        if not self._drop_depth:
+            self.out.append(f"&#{name};")
+
+
+def sanitize_demand_letter_html(raw_html: str) -> str:
+    """Strip unsafe tags and attributes from LLM-generated demand letter HTML."""
+    if not raw_html:
+        return ""
+    parser = _LetterSanitizer()
+    parser.feed(raw_html)
+    parser.close()
+    return "".join(parser.out)
+
+
 def run_advocate_agent(move_in_record: dict, move_out_record: dict) -> dict:
     if not move_in_record or not move_out_record:
         raise ValueError("move_in_record and move_out_record are required")
@@ -98,4 +164,7 @@ def run_advocate_agent(move_in_record: dict, move_out_record: dict) -> dict:
         result = data.model_dump()
     else:
         result = json.loads(data)
-    return humanize_output(result)
+    humanized = humanize_output(result)
+    if isinstance(humanized, dict) and isinstance(humanized.get("demand_letter_html"), str):
+        humanized["demand_letter_html"] = sanitize_demand_letter_html(humanized["demand_letter_html"])
+    return humanized

@@ -13,7 +13,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { MicButton } from "@/components/MicButton";
 import { ListenButton } from "@/components/ListenButton";
+import { FadeContent } from "@/components/FadeContent";
 import { CaseSummary } from "@/lib/api";
+import { getAccessToken } from "@/lib/auth";
 
 type SituationId = "about_to_rent" | "already_renting" | "moving_out";
 
@@ -49,10 +51,21 @@ export default function Home() {
   const [situation, setSituation] = useState<SituationId | null>(null);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("kg_cases");
-      if (raw) setCases(JSON.parse(raw));
-    } catch {}
+    const syncCases = () => {
+      if (!getAccessToken()) {
+        setCases([]);
+        return;
+      }
+      try {
+        const raw = localStorage.getItem("kg_cases");
+        setCases(raw ? JSON.parse(raw) : []);
+      } catch {
+        setCases([]);
+      }
+    };
+    syncCases();
+    window.addEventListener("storage", syncCases);
+    return () => window.removeEventListener("storage", syncCases);
   }, []);
 
   const selectedAction = situation ? SITUATION_NEXT[situation] : null;
@@ -92,7 +105,7 @@ export default function Home() {
           </div>
 
           {/* Stamp-Paper Evidence Artifact */}
-          <div className="lg:col-span-5">
+          <FadeContent className="lg:col-span-5" trigger="mount" delay={120} yOffset={12}>
             <div className="relative rounded-2xl border border-[var(--border-hairline)] bg-white p-5 shadow-sm space-y-4">
               <div className="flex items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
                 <div>
@@ -129,7 +142,7 @@ export default function Home() {
                 </span>
               </div>
             </div>
-          </div>
+          </FadeContent>
         </section>
 
         {/* 3-Step Questionnaire (opened from Get Started) */}
@@ -205,6 +218,7 @@ export default function Home() {
         </section>
 
         {/* Non-clickable "What happens" Timeline */}
+        <FadeContent delay={60} yOffset={10}>
         <section className="space-y-3">
           <h2 className="text-base font-bold text-[var(--ink-primary)]">
             What happens
@@ -239,6 +253,7 @@ export default function Home() {
             </li>
           </ol>
         </section>
+        </FadeContent>
 
         {/* Saved Records (only shown when user has records) */}
         {cases.length > 0 && (

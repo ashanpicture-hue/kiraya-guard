@@ -50,15 +50,22 @@ def upload_base64_image(
         return None
 
     try:
+        mime_type = "image/jpeg"
+        ext = "jpg"
         if "," in image_b64 and image_b64.startswith("data:"):
-            image_b64 = image_b64.split(",", 1)[1]
-        raw = base64.b64decode(image_b64)
-        key = f"tenants/{user_id}/{prefix}/{uuid.uuid4().hex}.jpg"
+            header, image_b64 = image_b64.split(",", 1)
+            mime_part = header[5:].split(";", 1)[0].strip().lower()
+            if mime_part == "image/png":
+                mime_type, ext = "image/png", "png"
+            elif mime_part == "image/webp":
+                mime_type, ext = "image/webp", "webp"
+        raw = base64.b64decode(image_b64, validate=True)
+        key = f"tenants/{user_id}/{prefix}/{uuid.uuid4().hex}.{ext}"
         client.put_object(
             Bucket=_TIGRIS_BUCKET,
             Key=key,
             Body=raw,
-            ContentType="image/jpeg",
+            ContentType=mime_type,
         )
         if _TIGRIS_PUBLIC_URL:
             return f"{_TIGRIS_PUBLIC_URL.rstrip('/')}/{key}"

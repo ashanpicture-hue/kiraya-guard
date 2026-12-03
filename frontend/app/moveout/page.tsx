@@ -10,6 +10,7 @@ import { MoveOutComparison } from "@/components/MoveOutComparison";
 import { CheckCircle2, ArrowRight } from "@/components/icons";
 import { ErrorState } from "@/components/ErrorState";
 import { postInspect, postMoveout, saveCaseLocally } from "@/lib/api";
+import { getAccessToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 interface Frame {
@@ -19,6 +20,7 @@ interface Frame {
 
 /** Load saved inspect cases from localStorage to pre-populate rooms */
 function loadSavedInspectRooms(): string[] {
+  if (!getAccessToken()) return [];
   try {
     const raw = localStorage.getItem("kg_cases");
     if (!raw) return [];

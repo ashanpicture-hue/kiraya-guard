@@ -6,9 +6,9 @@ import time
 import logging
 import threading
 import uuid
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from datetime import datetime, timezone
-from typing import Optional, Dict, Any
+from typing import Annotated, Any, Dict, Optional
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -33,10 +33,18 @@ from services.supabase_client import (
 )
 from services.r2_storage import upload_base64_image
 
-logging.basicConfig(level=logging.DEBUG)   # DEBUG level — full detail during testing
+_LOG_LEVEL = getattr(logging, os.getenv("LOG_LEVEL", "INFO").upper(), logging.INFO)
+logging.basicConfig(level=_LOG_LEVEL)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Kiraya Guard Backend")
+
+
+def _is_production() -> bool:
+    return (
+        os.getenv("ENVIRONMENT", "").strip().lower() == "production"
+        or os.getenv("RAILWAY_ENVIRONMENT", "").strip().lower() == "production"
+    )
 
 _CORS_ORIGINS = [
     origin.strip()
@@ -57,14 +65,35 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
+
+@app.middleware("http")
+async def _security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if request.url.path.startswith("/cases") or request.url.path.startswith("/account"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 # ---------------------------------------------------------------------------
-# In-memory case store (L1 cache) — wired to Supabase for persistence
+# In-memory case store (bounded L1 cache) — wired to Supabase for persistence
 # ---------------------------------------------------------------------------
-_IN_MEMORY_CASES: Dict[str, Dict[str, Any]] = {}
+_MAX_MEMORY_CASES = int(os.getenv("MAX_MEMORY_CASES", "500"))
+_IN_MEMORY_CASES: OrderedDict[str, Dict[str, Any]] = OrderedDict()
+
+
+def _cache_put(case_id: str, data: Dict[str, Any]) -> None:
+    if case_id in _IN_MEMORY_CASES:
+        _IN_MEMORY_CASES.move_to_end(case_id)
+    _IN_MEMORY_CASES[case_id] = data
+    while len(_IN_MEMORY_CASES) > _MAX_MEMORY_CASES:
+        _IN_MEMORY_CASES.popitem(last=False)
 
 
 def _write_case(case_id: str, data: Dict[str, Any]) -> None:
@@ -72,7 +101,7 @@ def _write_case(case_id: str, data: Dict[str, Any]) -> None:
     data["server_timestamp"] = datetime.now(timezone.utc).isoformat()
     if not data.get("share_token"):
         data["share_token"] = uuid.uuid4().hex
-    _IN_MEMORY_CASES[case_id] = data        # hot L1 cache
+    _cache_put(case_id, data)               # bounded hot L1 cache
     saved = save_case_db(case_id, data)     # durable Supabase write
     if not saved:
         logger.warning("[CASE] Supabase save failed for case_id=%s — data is in-memory only", case_id)
@@ -81,10 +110,11 @@ def _write_case(case_id: str, data: Dict[str, Any]) -> None:
 def _read_case(case_id: str) -> Optional[Dict[str, Any]]:
     hit = _IN_MEMORY_CASES.get(case_id)
     if hit:
+        _IN_MEMORY_CASES.move_to_end(case_id)
         return hit
     row = get_case_db(case_id)              # Supabase fallback on cache miss
     if row:
-        _IN_MEMORY_CASES[case_id] = row
+        _cache_put(case_id, row)
     return row
 
 
@@ -138,13 +168,20 @@ class AgreementRequest(BaseModel):
 
 class InspectRequest(BaseModel):
     room: str = Field(..., max_length=100)
-    frames: list[str] = Field(..., min_length=1, max_length=15)   # 1–15 frames
+    frames: list[Annotated[str, Field(max_length=5_000_000)]] = Field(..., min_length=1, max_length=15)
     narration: Optional[str] = Field(None, max_length=2_000)
 
 
 class MoveOutRequest(BaseModel):
     move_in_record: dict
     move_out_record: dict
+
+    @field_validator("move_in_record", "move_out_record")
+    @classmethod
+    def validate_record_size(cls, v: dict) -> dict:
+        if len(json.dumps(v, ensure_ascii=False)) > 500_000:
+            raise ValueError("Record payload exceeds 500KB limit.")
+        return v
 
 
 # ---------------------------------------------------------------------------
@@ -160,7 +197,8 @@ _TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET_KEY", "")
 _ip_lock = threading.Lock()
 
 
-def _check_rate_limit(client_ip: str, limit: int = _RPM_LIMIT) -> None:
+def _check_rate_limit(client_ip: str, limit: Optional[int] = None) -> None:
+    effective_limit = _RPM_LIMIT if limit is None else limit
     now = time.time()
     cutoff = now - 60.0
 
@@ -179,14 +217,17 @@ def _check_rate_limit(client_ip: str, limit: int = _RPM_LIMIT) -> None:
         win = _IP_WINDOWS[client_ip]
         while win and win[0] < cutoff:
             win.popleft()
-        if len(win) >= limit:
+        if len(win) >= effective_limit:
             raise HTTPException(
                 status_code=429,
                 detail="Too many requests. Please wait a minute before trying again.",
                 headers={"Retry-After": "60"},
             )
 
-        # Prune stale IPs (every request is a good time to do light housekeeping)
+        _GLOBAL_WINDOW.append(now)
+        win.append(now)
+
+        # Prune stale IPs (after appending so current client_ip is not treated as empty)
         stale_ips = [
             ip for ip, w in _IP_WINDOWS.items()
             if not w or w[-1] < cutoff
@@ -194,8 +235,17 @@ def _check_rate_limit(client_ip: str, limit: int = _RPM_LIMIT) -> None:
         for ip in stale_ips:
             del _IP_WINDOWS[ip]
 
-        _GLOBAL_WINDOW.append(now)
-        win.append(now)
+
+def _get_client_ip(request: Request) -> str:
+    """Extract client IP, optionally trusting reverse-proxy headers when enabled."""
+    if os.getenv("TRUST_PROXY_HEADERS", "").strip().lower() == "true":
+        cf_ip = request.headers.get("CF-Connecting-IP", "").strip()
+        if cf_ip:
+            return cf_ip
+        xff = request.headers.get("X-Forwarded-For", "").strip()
+        if xff:
+            return xff.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 
 # ---------------------------------------------------------------------------
@@ -204,6 +254,9 @@ def _check_rate_limit(client_ip: str, limit: int = _RPM_LIMIT) -> None:
 async def _verify_turnstile(token: Optional[str], remote_ip: str) -> None:
     """Verify Cloudflare Turnstile token server-side (async, non-blocking)."""
     if not _TURNSTILE_SECRET:
+        if _is_production() and os.getenv("ALLOW_DEV_TURNSTILE_BYPASS", "").strip().lower() != "true":
+            logger.error("[TURNSTILE] TURNSTILE_SECRET_KEY not set in production")
+            raise HTTPException(status_code=503, detail="Bot verification service not configured.")
         logger.debug("[TURNSTILE] TURNSTILE_SECRET_KEY not set — skipping (dev mode)")
         return
     if not token:
@@ -235,6 +288,9 @@ _SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "")
 def _verify_bearer(credentials: Optional[str]) -> dict:
     """Verify a Supabase JWT token and return its payload."""
     if not _SUPABASE_JWT_SECRET:
+        if _is_production() and os.getenv("ALLOW_DEV_AUTH_BYPASS", "").strip().lower() != "true":
+            logger.error("[AUTH] SUPABASE_JWT_SECRET not set in production")
+            raise HTTPException(status_code=503, detail="Authentication service not configured.")
         logger.warning("[AUTH] SUPABASE_JWT_SECRET not set — skipping JWT check (dev mode)")
         return {"sub": "dev", "role": "authenticated"}
 
@@ -304,9 +360,9 @@ def _optional_auth(request: Request) -> Optional[dict]:
 async def _guard_ai_request(
     request: Request,
     turnstile_token: Optional[str] = None,
-    rpm_limit: int = _RPM_LIMIT,
+    rpm_limit: Optional[int] = None,
 ) -> None:
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     await _verify_turnstile(turnstile_token, client_ip)
     _check_rate_limit(client_ip, limit=rpm_limit)
 
@@ -327,8 +383,14 @@ def _run_pipeline_sync(endpoint: str, agent_fn, source_material: dict):
         elapsed = time.perf_counter() - t0
         logger.exception("[PIPELINE] %s -> Agent FAILED after %.2fs: %s", endpoint, elapsed, exc)
         msg = str(exc)
-        status = 503 if ("503" in msg or "UNAVAILABLE" in msg or "429" in msg) else 500
-        raise HTTPException(status_code=status, detail=f"{endpoint} agent error: {exc}")
+        is_unavailable = "503" in msg or "UNAVAILABLE" in msg or "429" in msg
+        status = 503 if is_unavailable else 500
+        detail = (
+            "AI service is temporarily busy. Please try again in a moment."
+            if is_unavailable
+            else "Analysis failed due to an internal error. Please try again."
+        )
+        raise HTTPException(status_code=status, detail=detail)
 
     t1 = time.perf_counter()
     logger.debug("[PIPELINE] %s -> Starting checker...", endpoint)
@@ -341,7 +403,7 @@ def _run_pipeline_sync(endpoint: str, agent_fn, source_material: dict):
         return checked
     except Exception as exc:
         logger.exception("[PIPELINE] %s -> Checker FAILED: %s", endpoint, exc)
-        raise HTTPException(status_code=500, detail=f"{endpoint} checker error: {exc}")
+        raise HTTPException(status_code=500, detail="Verification failed due to an internal error.")
 
 
 def _safe_request_dump(req_dict: dict) -> dict:
@@ -397,18 +459,15 @@ async def get_case(case_id: str, request: Request, token: Optional[str] = None):
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
 
-    # Allow landlord access via valid share_token
+    # Allow landlord access via valid share_token (redacted projection)
     if token and case.get("share_token") and token == case.get("share_token"):
-        return case
+        return {k: v for k, v in case.items() if k not in ("user_id", "share_token")}
 
     user = _require_auth(request)
     user_id = user.get("sub")
     owner = case.get("user_id")
-    if owner is not None and owner != user_id:
+    if owner != user_id:
         raise HTTPException(status_code=403, detail="Access denied")
-    if owner is None and user_id:
-        case["user_id"] = user_id
-        _write_case(case_id, case)
     return case
 
 
@@ -426,10 +485,8 @@ async def update_case(case_id: str, body: CaseUpdateRequest, request: Request):
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
     owner = case.get("user_id")
-    if owner is not None and owner != user_id:
+    if owner != user_id:
         raise HTTPException(status_code=403, detail="Access denied")
-    if owner is None and user_id:
-        case["user_id"] = user_id
 
     if body.title is not None:
         case["title"] = body.title.strip()
@@ -495,10 +552,8 @@ async def acknowledge_case(
         user = _require_auth(request)
         user_id = user.get("sub")
         owner = case.get("user_id")
-        if owner is not None and owner != user_id:
+        if owner != user_id:
             raise HTTPException(status_code=403, detail="Access denied")
-        if owner is None and user_id:
-            case["user_id"] = user_id
     acknowledged_at = datetime.now(timezone.utc).isoformat()
     case["acknowledged"] = True
     case["acknowledged_at"] = acknowledged_at
@@ -519,7 +574,7 @@ async def acknowledge_case(
 # ---------------------------------------------------------------------------
 @app.post("/agreement")
 async def agreement(req: AgreementRequest, request: Request):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     # Rate limit guard (Turnstile optional on sync endpoint — stream is preferred)
     _check_rate_limit(client_ip, limit=_AGREEMENT_FREE_RPM)
     if not (req.agreement_text and req.agreement_text.strip()) and not req.image_base64:
@@ -532,12 +587,13 @@ async def agreement(req: AgreementRequest, request: Request):
 
     source_material = {"agreement_text": req.agreement_text or ""}
     # Run in thread so event loop stays free during the blocking sync agent call
-    checked = await asyncio.to_thread(
-        _run_pipeline_sync,
-        "/agreement",
-        lambda: run_agreement_agent(req.agreement_text, req.image_base64),
-        source_material,
-    )
+    async with _AGENT_SEMAPHORE:
+        checked = await asyncio.to_thread(
+            _run_pipeline_sync,
+            "/agreement",
+            lambda: run_agreement_agent(req.agreement_text, req.image_base64),
+            source_material,
+        )
 
     user = _optional_auth(request)
     uid = user.get("sub") if user else None
@@ -559,17 +615,19 @@ async def agreement(req: AgreementRequest, request: Request):
 @app.post("/inspect")
 async def inspect(req: InspectRequest, request: Request):
     user = _require_auth(request)
+    _check_rate_limit(_get_client_ip(request))
 
     logger.debug("[/inspect] room=%r, frames=%d, narration_len=%d",
                  req.room, len(req.frames), len(req.narration or ""))
 
     source_material = {"frames": req.frames, "narration": req.narration or ""}
-    checked = await asyncio.to_thread(
-        _run_pipeline_sync,
-        "/inspect",
-        lambda: run_inspector_agent(req.room, req.frames, req.narration),
-        source_material,
-    )
+    async with _AGENT_SEMAPHORE:
+        checked = await asyncio.to_thread(
+            _run_pipeline_sync,
+            "/inspect",
+            lambda: run_inspector_agent(req.room, req.frames, req.narration),
+            source_material,
+        )
 
     image_urls = await _upload_case_images(
         req.frames, user.get("sub"), "inspections"
@@ -589,18 +647,20 @@ async def inspect(req: InspectRequest, request: Request):
 @app.post("/moveout")
 async def moveout(req: MoveOutRequest, request: Request):
     user = _require_auth(request)
+    _check_rate_limit(_get_client_ip(request))
     logger.debug("[/moveout] comparing move_in_record and move_out_record")
 
     source_material = {
         "move_in_record": req.move_in_record,
         "move_out_record": req.move_out_record,
     }
-    checked = await asyncio.to_thread(
-        _run_pipeline_sync,
-        "/moveout",
-        lambda: run_advocate_agent(req.move_in_record, req.move_out_record),
-        source_material,
-    )
+    async with _AGENT_SEMAPHORE:
+        checked = await asyncio.to_thread(
+            _run_pipeline_sync,
+            "/moveout",
+            lambda: run_advocate_agent(req.move_in_record, req.move_out_record),
+            source_material,
+        )
 
     case_id = str(uuid.uuid4())
     _write_case(case_id, {
@@ -708,7 +768,8 @@ def _stream_pipeline(
             yield _sse_event("error", {"message": str(exc)})
         except Exception as exc:
             logger.exception("[SSE] %s failed: %s", endpoint, exc)
-            yield _sse_event("error", {"message": getattr(exc, "detail", str(exc))})
+            detail = exc.detail if isinstance(exc, HTTPException) else "Analysis failed due to an internal error."
+            yield _sse_event("error", {"message": detail})
         finally:
             if acquired:
                 _AGENT_SEMAPHORE.release()
@@ -726,7 +787,7 @@ def _stream_pipeline(
 
 @app.post("/agreement/stream")
 async def agreement_stream(req: AgreementRequest, request: Request):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     await _verify_turnstile(req.cf_turnstile_token, client_ip)
     _check_rate_limit(client_ip, limit=_AGREEMENT_FREE_RPM)
     if not (req.agreement_text and req.agreement_text.strip()) and not req.image_base64:

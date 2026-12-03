@@ -202,5 +202,13 @@
   "routeErrorDesc": "Your saved rental records in this browser are safe. Try reloading this view or jump directly to another section.",
   "orJumpToSection": "Or navigate to another section",
   "notFoundTitle": "Page not found",
-  "notFoundDesc": "The page you are looking for may have moved or the link is incomplete. Choose where you want to go next."
+  "notFoundDesc": "The page you are looking for may have moved or the link is incomplete. Choose where you want to go next.",
+  "footerPrompt": "Ready to protect your deposit?",
+  "footerDisclaimer": "Kiraya Guard — Informational documentation tool only, not legal advice.",
+  "footerToolsHeading": "Tools",
+  "footerLegalHeading": "Legal & Info",
+  "footerAbout": "About",
+  "footerTerms": "Terms of Use",
+  "footerPrivacy": "Privacy Policy",
+  "footerCookies": "Cookies"
 }
