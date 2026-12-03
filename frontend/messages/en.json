@@ -282,5 +282,20 @@
   "customRoomLabel": "Custom room name",
   "selectRoomToUnlockPhotos": "Select a room above to unlock photo upload or camera",
   "selectRoomToUnlockPhotosDesc": "Choose one of the room chips (or Other) so every photo is tagged to the right room.",
-  "voiceNoteClarify": "Converts speech to text notes attached to this room report"
+  "voiceNoteClarify": "Converts speech to text notes attached to this room report",
+  "savedMoveInLoaded": "Loaded from your Move-in Inspection",
+  "addMoreRooms": "+ Add more rooms",
+  "selectRoomToCompare": "Room being documented",
+  "moveInGalleryHint": "Upload existing move-in photos from your phone gallery or WhatsApp for this room.",
+  "noMoveInPhotosTitle": "No move-in photos on hand?",
+  "noMoveInPhotosDesc": "Timestamped move-out photos and notes still create a clear record of how you left the property.",
+  "skipToMoveOut": "Continue to Move-out",
+  "moveoutNotesLabel": "Move-out notes (optional)",
+  "moveoutNotesPlaceholder": "Dictate or type any context (e.g., \"keys handed over, walls in clean condition\")…",
+  "compareAndGenerateLetter": "Compare & Generate Demand Letter",
+  "moveoutOutputPreviewTitle": "What you'll get after submitting",
+  "moveoutPreviewCompareTitle": "Side-by-side condition report",
+  "moveoutPreviewCompareDesc": "Separates normal wear-and-tear from actual damage room by room.",
+  "moveoutPreviewLetterTitle": "Deposit return demand letter",
+  "moveoutPreviewLetterDesc": "Ready-to-print or WhatsApp-shareable letter with your deposit details."
 }

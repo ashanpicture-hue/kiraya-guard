@@ -282,5 +282,20 @@
   "customRoomLabel": "کمرے کا حسبِ ضرورت نام",
   "selectRoomToUnlockPhotos": "تصاویر اپلوڈ یا کیمرہ کھولنے کے لیے اوپر سے کمرہ منتخب کریں",
   "selectRoomToUnlockPhotosDesc": "کسی کمرے کو منتخب کریں تاکہ ہر تصویر درست کمرے کے ساتھ محفوظ ہو سکے۔",
-  "voiceNoteClarify": "بولے گئے الفاظ کو تحریری نوٹ میں بدل کر کمرے کی رپورٹ سے جوڑتا ہے"
+  "voiceNoteClarify": "بولے گئے الفاظ کو تحریری نوٹ میں بدل کر کمرے کی رپورٹ سے جوڑتا ہے",
+  "savedMoveInLoaded": "آپ کے منتقلی کے معائنے سے لوڈ ہو گیا",
+  "addMoreRooms": "+ مزید کمرے شامل کریں",
+  "selectRoomToCompare": "زیرِ معائنہ کمرہ",
+  "moveInGalleryHint": "اس کمرے کی پرانی منتقلی کی تصاویر اپنی فون گیلری یا واٹس ایپ سے اپلوڈ کریں۔",
+  "noMoveInPhotosTitle": "منتقلی کی تصاویر موجود نہیں؟",
+  "noMoveInPhotosDesc": "تاریخ و وقت کے ساتھ گھر خالی کرنے کی تصاویر بھی واضح ثبوت فراہم کرتی ہیں۔",
+  "skipToMoveOut": "خالی کرنے کے مرحلے پر جائیں",
+  "moveoutNotesLabel": "خالی کرنے کے نوٹس (اختیاری)",
+  "moveoutNotesPlaceholder": "بول کر یا لکھ کر تفصیل درج کریں (مثلاً \"چابیاں واپس کر دی گئیں، دیواریں صاف ہیں\")…",
+  "compareAndGenerateLetter": "موازنہ کریں اور ڈپازٹ خط بنائیں",
+  "moveoutOutputPreviewTitle": "جمع کرانے کے بعد آپ کو کیا ملے گا",
+  "moveoutPreviewCompareTitle": "آمنے سامنے حالت کی رپورٹ",
+  "moveoutPreviewCompareDesc": "ہر کمرے میں عام گھساؤ اور اصل نقصان کو الگ الگ واضح کرتا ہے۔",
+  "moveoutPreviewLetterTitle": "ڈپازٹ واپسی کا مطالبہ خط",
+  "moveoutPreviewLetterDesc": "پرنٹ یا واٹس ایپ پر شیئر کرنے کے لیے تیار خط۔"
 }
