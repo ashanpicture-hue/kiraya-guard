@@ -73,8 +73,13 @@ const jsonLd = {
       "@id": "https://kirayaguard.ashanpicture.workers.dev/#organization",
       name: "Kiraya Guard",
       url: "https://kirayaguard.ashanpicture.workers.dev",
+      logo: "https://kirayaguard.ashanpicture.workers.dev/icon.svg",
       description:
         "Security deposit protection and rental documentation platform for tenants in Pakistan.",
+      areaServed: {
+        "@type": "Country",
+        name: "Pakistan",
+      },
     },
     {
       "@type": "WebSite",
@@ -88,10 +93,14 @@ const jsonLd = {
     },
     {
       "@type": "SoftwareApplication",
+      "@id": "https://kirayaguard.ashanpicture.workers.dev/#software",
       name: "Kiraya Guard",
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web",
       url: "https://kirayaguard.ashanpicture.workers.dev",
+      publisher: {
+        "@id": "https://kirayaguard.ashanpicture.workers.dev/#organization",
+      },
       offers: {
         "@type": "Offer",
         price: "0",

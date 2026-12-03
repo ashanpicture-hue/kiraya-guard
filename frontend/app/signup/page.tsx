@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { SignupForm } from "@/components/signup-form";
 
-export const metadata = {
-  title: "Create Account – Kiraya Guard",
-  description: "Create an account to protect your security deposit",
+export const metadata: Metadata = {
+  title: "Create Account",
+  description: "Create a Kiraya Guard account to save and protect your security deposit records.",
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default function SignupPage() {

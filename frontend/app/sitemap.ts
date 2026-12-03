@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 const BASE_URL = "https://kirayaguard.ashanpicture.workers.dev";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date("2026-11-30T00:00:00Z");
+  const lastModified = new Date("2026-12-04T00:00:00Z");
 
   return [
     { url: `${BASE_URL}/`, lastModified },

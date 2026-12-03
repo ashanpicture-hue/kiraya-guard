@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { LoginForm } from "@/components/login-form";
 
-export const metadata = {
-  title: "Sign In – Kiraya Guard",
-  description: "Sign in to access your rental records",
+export const metadata: Metadata = {
+  title: "Sign In",
+  description: "Sign in to access your saved Kiraya Guard rental records.",
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default function LoginPage() {
