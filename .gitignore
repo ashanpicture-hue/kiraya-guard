@@ -8,10 +8,12 @@
 .env.development.local
 .env.test.local
 .env.production.local
+*.env
 *.pem
 *.key
 secrets.json
 service-account.json
+*.service-account.*.json
 
 # --- Python (Backend) ---
 __pycache__/
@@ -63,6 +65,11 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 
+# --- MCP & Agent Configs (Local Only) ---
+.mcp.json
+.agents/mcp_config.json
+.agents/skills/
+
 # --- OS ---
 .DS_Store
 Thumbs.db
@@ -86,7 +93,7 @@ coverage/
 firebase.json
 .firebase/
 
-# --- Test data (keep locally, do not push) ---
+# --- Project-Specific Local Files (Do Not Commit) ---
 test-data/
 obscura/
 backend-audit.md
@@ -96,4 +103,3 @@ ACTION-PLAN.md
 scripts
 screenshots
 Demo Data/
-.agents/skills/
