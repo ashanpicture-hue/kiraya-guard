@@ -3,11 +3,13 @@
 import { useState, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { MicButton } from "@/components/MicButton";
 import { CameraFrame } from "@/components/CameraFrame";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { MoveOutComparison } from "@/components/MoveOutComparison";
+import { AuthPromptDialog } from "@/components/AuthPromptDialog";
 import { CheckCircle2, ArrowRight, FileText } from "@/components/icons";
 import { ErrorState } from "@/components/ErrorState";
 import { postInspect, postMoveout, saveCaseLocally } from "@/lib/api";
@@ -58,7 +60,9 @@ function loadSavedInspectRooms(): string[] {
 
 export default function MoveOutPage() {
   const t = useTranslations();
+  const router = useRouter();
   const [savedRooms, setSavedRooms] = useState<string[]>([]);
+  const [isSignedIn, setIsSignedIn] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<string>("Living Room");
   const [moveInFrames, setMoveInFrames] = useState<Frame[]>([]);
   const [moveOutFrames, setMoveOutFrames] = useState<Frame[]>([]);
@@ -69,8 +73,21 @@ export default function MoveOutPage() {
   const [caseId, setCaseId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authDialog, setAuthDialog] = useState<{ open: boolean; title: string }>({
+    open: false,
+    title: "Sign in to continue",
+  });
+
+  const requireAuth = (title: string, action: () => void) => {
+    if (!getAccessToken()) {
+      setAuthDialog({ open: true, title });
+      return;
+    }
+    action();
+  };
 
   useEffect(() => {
+    setIsSignedIn(!!getAccessToken());
     const rooms = loadSavedInspectRooms();
     setSavedRooms(rooms);
     if (rooms.length > 0) {
@@ -192,6 +209,21 @@ export default function MoveOutPage() {
           {t("step3Desc")}
         </p>
       </div>
+
+      {/* Prompt to load saved move-in inspections if signed out */}
+      {!isSignedIn && !hasSavedMoveIn && (
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-[var(--ink-muted)]">
+            Saved move-in inspections from your account? Sign in to load your rooms.
+          </span>
+          <Link
+            href="/login"
+            className="font-semibold text-[var(--accent-emerald)] hover:underline"
+          >
+            Sign in →
+          </Link>
+        </div>
+      )}
 
       {/* Saved rooms from /inspect — automatically unlocks Move-out */}
       {hasSavedMoveIn && (
@@ -508,21 +540,40 @@ export default function MoveOutPage() {
           <h2 className="text-lg font-semibold text-[var(--ink-primary)]">{t("differences")}</h2>
           <MoveOutComparison differences={result.differences || []} />
           {result.demand_letter_html && (
-            <Link href="/letter" className="block">
-              <Button className="w-full h-12 rounded-xl bg-[var(--accent-brass)] text-white hover:opacity-95 font-medium">
-                {t("letterTitle")}
-              </Button>
-            </Link>
+            <Button
+              type="button"
+              onClick={() =>
+                requireAuth("Sign in to generate and download your Deposit Return Letter", () => {
+                  router.push("/letter");
+                })
+              }
+              className="w-full h-12 rounded-xl bg-[var(--accent-brass)] text-white hover:opacity-95 font-medium"
+            >
+              {t("letterTitle")}
+            </Button>
           )}
           {caseId && (
-            <Link href={`/ack/${caseId}`} className="block">
-              <Button className="w-full h-12 rounded-xl border border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] hover:bg-[#fbf9f5]">
-                {t("ackTitle")}
-              </Button>
-            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                requireAuth("Sign in to get Landlord Acknowledgment", () => {
+                  router.push(`/ack/${caseId}`);
+                })
+              }
+              className="w-full h-12 rounded-xl font-medium"
+            >
+              {t("ackTitle")}
+            </Button>
           )}
         </section>
       )}
+
+      <AuthPromptDialog
+        open={authDialog.open}
+        onOpenChange={(open) => setAuthDialog((prev) => ({ ...prev, open }))}
+        featureTitle={authDialog.title}
+      />
     </div>
   );
 }

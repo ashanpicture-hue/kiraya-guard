@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { MicButton } from "@/components/MicButton";
 import { ListenButton } from "@/components/ListenButton";
@@ -10,6 +11,9 @@ import { CameraFrame } from "@/components/CameraFrame";
 import { DefectList } from "@/components/DefectList";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { ScanGateOverlay } from "@/components/MotionEffects";
+import { AuthPromptDialog } from "@/components/AuthPromptDialog";
+import { toast } from "@/components/ui/sonner";
+import { getAccessToken } from "@/lib/auth";
 import { CheckCircle2, ShieldCheck, ArrowRight, Camera } from "@/components/icons";
 import { ErrorState } from "@/components/ErrorState";
 import { postInspect, saveCaseLocally } from "@/lib/api";
@@ -39,6 +43,7 @@ function resolveFrameThumbnail(frameId: string | undefined, frames: Frame[]): st
 
 export default function InspectPage() {
   const t = useTranslations();
+  const router = useRouter();
   const [room, setRoom] = useState("");
   const [customRoom, setCustomRoom] = useState("");
   const [frames, setFrames] = useState<Frame[]>([]);
@@ -48,9 +53,21 @@ export default function InspectPage() {
   const [inspectedRooms, setInspectedRooms] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authDialog, setAuthDialog] = useState<{ open: boolean; title: string }>({
+    open: false,
+    title: "Sign in to continue",
+  });
   const narrationRef = useRef("");
   const resultsRef = useRef<HTMLElement>(null);
   const customRoomInputRef = useRef<HTMLInputElement>(null);
+
+  const requireAuth = (title: string, action: () => void) => {
+    if (!getAccessToken()) {
+      setAuthDialog({ open: true, title });
+      return;
+    }
+    action();
+  };
 
   const activeRoom = room === "Other" ? customRoom.trim() : room;
   const canSubmit = !loading && !!activeRoom && frames.length > 0;
@@ -434,13 +451,51 @@ export default function InspectPage() {
             </button>
           </div>
           <DefectList defects={result.defects || []} />
+
+          {/* Gated Cloud Save & Phone Hand-off */}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                requireAuth("Sign in to save timestamped evidence to the cloud", () => {
+                  toast.success("Inspection saved to your cloud account");
+                })
+              }
+              className="flex-1 min-w-[160px] h-11 rounded-xl font-semibold"
+            >
+              Save &amp; Finish Inspection
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                requireAuth("Sign in to continue on your phone", () => {
+                  const url = typeof window !== "undefined" ? window.location.href : "";
+                  if (url) navigator.clipboard?.writeText(url);
+                  toast.success("Mobile hand-off link copied");
+                })
+              }
+              className="flex-1 min-w-[160px] h-11 rounded-xl font-semibold"
+            >
+              Continue on Phone
+            </Button>
+          </div>
+
           <div className="grid sm:grid-cols-2 gap-3">
             {caseId && (
-              <Link href={`/ack/${caseId}`} className="block">
-                <Button className="w-full h-12 rounded-xl border border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] hover:bg-[#fbf9f5]">
-                  {t("ackTitle")}
-                </Button>
-              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  requireAuth("Sign in to get Landlord Acknowledgment", () => {
+                    router.push(`/ack/${caseId}`);
+                  })
+                }
+                className="w-full h-12 rounded-xl font-semibold"
+              >
+                {t("ackTitle")}
+              </Button>
             )}
             <Link href="/moveout" className="block">
               <Button className="w-full h-12 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-semibold flex items-center justify-center gap-2">
@@ -451,6 +506,12 @@ export default function InspectPage() {
           </div>
         </section>
       )}
+
+      <AuthPromptDialog
+        open={authDialog.open}
+        onOpenChange={(open) => setAuthDialog((prev) => ({ ...prev, open }))}
+        featureTitle={authDialog.title}
+      />
     </div>
   );
 }

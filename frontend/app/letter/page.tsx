@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { DemandLetter } from "@/components/DemandLetter";
+import { AuthGate } from "@/components/AuthGate";
 import { getAccessToken } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -106,6 +107,7 @@ export default function LetterPage() {
   ].filter(Boolean);
 
   return (
+    <AuthGate>
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <h1 className="text-2xl font-bold text-[var(--ink-primary)]">{t("letterTitle")}</h1>
@@ -253,5 +255,6 @@ export default function LetterPage() {
         </div>
       )}
     </div>
+    </AuthGate>
   );
 }

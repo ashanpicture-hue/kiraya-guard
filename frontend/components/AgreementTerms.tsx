@@ -1,8 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ListenButton } from "./ListenButton";
+import { AuthPromptDialog } from "./AuthPromptDialog";
+import { toast } from "./ui/sonner";
+import { getAccessToken } from "@/lib/auth";
 import { AlertTriangle, CheckCircle2, ShieldCheck, ArrowRight } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +74,20 @@ export function AgreementTerms({
   className,
 }: AgreementTermsProps) {
   const t = useTranslations();
+  const router = useRouter();
   const [expandedSet, setExpandedSet] = useState<Set<number>>(() => new Set([0]));
+  const [authDialog, setAuthDialog] = useState<{ open: boolean; title: string }>({
+    open: false,
+    title: "Sign in to continue",
+  });
+
+  const requireAuth = (title: string, action: () => void) => {
+    if (!getAccessToken()) {
+      setAuthDialog({ open: true, title });
+      return;
+    }
+    action();
+  };
 
   const hasFlagged = flagged_clauses.length > 0;
   const isRisky = approved === false || hasFlagged;
@@ -330,7 +347,39 @@ export function AgreementTerms({
         </p>
       </div>
 
-      {/* Next step CTA */}
+      {/* Gated Actions: Export / Save / Phone Hand-off / Landlord Ack */}
+      <div className="rounded-2xl border border-[var(--border-hairline)] bg-white p-4 space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              requireAuth("Sign in to export or save your agreement report", () => {
+                window.print();
+              })
+            }
+            className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-4 min-h-[42px] text-xs font-semibold text-[var(--ink-primary)] hover:bg-[#f3efe6] cursor-pointer transition-colors"
+          >
+            <span>Save / Export Report (PDF)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              requireAuth("Sign in to continue on your phone", () => {
+                const url = typeof window !== "undefined" ? window.location.href : "";
+                if (url) navigator.clipboard?.writeText(url);
+                toast.success("Mobile hand-off link copied", {
+                  description: "Open this link on your phone while signed in to continue.",
+                });
+              })
+            }
+            className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-4 min-h-[42px] text-xs font-semibold text-[var(--ink-primary)] hover:bg-[#f3efe6] cursor-pointer transition-colors"
+          >
+            <span>Continue on Phone</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Next step CTA — Landlord Acknowledgment (gated) */}
       {caseId && (
         <div className="rounded-2xl border-2 border-[var(--accent-emerald)] bg-emerald-50 p-4 space-y-3">
           <div className="space-y-1">
@@ -346,15 +395,26 @@ export function AgreementTerms({
               that protects both parties.
             </p>
           </div>
-          <a
-            href={`/ack/${caseId}`}
-            className="kg-press inline-flex w-full items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[var(--accent-emerald)] text-white text-sm font-bold shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors"
+          <button
+            type="button"
+            onClick={() =>
+              requireAuth("Sign in to get Landlord Acknowledgment", () => {
+                router.push(`/ack/${caseId}`);
+              })
+            }
+            className="kg-press inline-flex w-full items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[var(--accent-emerald)] text-white text-sm font-bold shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer"
           >
             Get Landlord Acknowledgment
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+          </button>
         </div>
       )}
+
+      <AuthPromptDialog
+        open={authDialog.open}
+        onOpenChange={(open) => setAuthDialog((prev) => ({ ...prev, open }))}
+        featureTitle={authDialog.title}
+      />
     </div>
   );
 }
