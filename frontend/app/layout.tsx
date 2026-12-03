@@ -4,6 +4,7 @@ import { IntlProviderWrapper } from "@/components/IntlProviderWrapper";
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { Toaster } from "@/components/ui/sonner";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import "./globals.css";
 
@@ -134,6 +135,7 @@ export default function RootLayout({
             {children}
           </main>
           <AppFooter />
+          <Toaster />
           <AnalyticsTracker />
         </IntlProviderWrapper>
       </body>
