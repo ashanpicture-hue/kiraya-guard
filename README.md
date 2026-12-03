@@ -16,7 +16,7 @@ Tenants across Pakistan frequently lose security deposits due to unclear rental 
 4. **Deposit Demand Letter (`/letter`)** — Generate, edit, print/save as PDF, or share via WhatsApp a formal security deposit return notice in English or Urdu.
 5. **Landlord Acknowledgment (`/ack/[caseId]`)** — Share a read-only case link so a landlord can review and acknowledge the documented condition.
 
-> **Disclaimer:** Kiraya Guard is an informational and documentation tool only. Nothing in the application constitutes legal advice or creates an attorney-client relationship. Always consult a qualified advocate for formal legal disputes.
+> **Disclaimer:** Kiraya Guard is an informational and documentation tool only. Nothing in the application constitutes legal advice or creates an attorney client relationship. Always consult a qualified advocate for formal legal disputes.
 
 ---
 
