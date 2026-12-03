@@ -262,5 +262,13 @@
   "faq3Q": "Are my photos and agreements independently verified?",
   "faq3A": "No. Kiraya Guard analyzes uploaded documents and attaches timestamps to your photos, and lets you share a link so your landlord can review and acknowledge them. It does not perform independent third-party verification.",
   "faq4Q": "What happens to my records when I log out?",
-  "faq4A": "Logging out clears your active session and removes cached agreements, inspections, and letters from this browser so no personal rental data remains visible."
+  "faq4A": "Logging out clears your active session and removes cached agreements, inspections, and letters from this browser so no personal rental data remains visible.",
+  "uploadFileTab": "Upload File",
+  "pasteTextTab": "Paste / Speak",
+  "uploadAgreementPhotoOrPdf": "Upload agreement photo or PDF",
+  "uploadSupportedFormats": "Supports single or multi-page PDF, JPG, PNG",
+  "pdfReadyForReview": "PDF ready for review",
+  "agreementAnalyzedLabel": "Agreement analyzed",
+  "pastedAgreementSummary": "Pasted agreement text",
+  "editInput": "Edit input"
 }

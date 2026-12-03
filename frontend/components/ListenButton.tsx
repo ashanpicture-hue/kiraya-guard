@@ -12,9 +12,18 @@ interface ListenButtonProps {
   lang?: string;
   className?: string;
   label?: string;
+  stopLabel?: string;
+  ariaLabel?: string;
 }
 
-export function ListenButton({ text, lang, className, label }: ListenButtonProps) {
+export function ListenButton({
+  text,
+  lang,
+  className,
+  label,
+  stopLabel = "Stop",
+  ariaLabel,
+}: ListenButtonProps) {
   const t = useTranslations();
   const [speaking, setSpeaking] = useState(false);
 
@@ -43,16 +52,25 @@ export function ListenButton({ text, lang, className, label }: ListenButtonProps
   return (
     <Button
       type="button"
-      aria-label={label || t("listen")}
+      variant={label ? "outline" : "default"}
+      size={label ? "sm" : "icon"}
+      aria-label={ariaLabel || label || t("listen")}
       aria-pressed={speaking}
       onClick={toggle}
       className={cn(
-        label ? "h-11 px-3.5 rounded-xl gap-2" : "h-12 w-12 rounded-full",
+        label
+          ? "h-8 px-2.5 rounded-lg gap-1.5 text-xs font-semibold bg-white text-[var(--ink-primary)] border-[var(--border-hairline)] hover:bg-[#fbf9f5]"
+          : "h-10 w-10 rounded-full",
+        speaking && "border-[#9e2a2b]/40 bg-[#fffafa] text-[#9e2a2b]",
         className
       )}
     >
-      {speaking ? <SpeakerOff className="h-6 w-6 shrink-0" /> : <Speaker className="h-6 w-6 shrink-0" />}
-      {label && <span className="text-sm font-semibold">{speaking ? "Stop" : label}</span>}
+      {speaking ? (
+        <SpeakerOff className="size-3.5 shrink-0" aria-hidden="true" />
+      ) : (
+        <Speaker className="size-3.5 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
+      )}
+      {label && <span>{speaking ? stopLabel : label}</span>}
     </Button>
   );
 }

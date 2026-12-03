@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ListenButton } from "./ListenButton";
-import { ShieldCheck, ArrowRight } from "@/components/icons";
+import { AlertTriangle, CheckCircle2, ShieldCheck, ArrowRight } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 interface FlaggedClause {
@@ -35,27 +35,27 @@ function formatPKR(val: number | string | undefined): string {
 const SEVERITY_CONFIG = {
   high: {
     label: "High Risk",
-    bg: "bg-red-50",
+    bg: "bg-red-50/70",
     border: "border-red-200",
     badge: "bg-red-100 text-red-800 border-red-200",
     dot: "bg-red-500",
-    text: "text-red-800",
+    text: "text-red-900",
   },
   medium: {
     label: "Review Carefully",
-    bg: "bg-amber-50",
+    bg: "bg-amber-50/70",
     border: "border-amber-200",
     badge: "bg-amber-100 text-amber-800 border-amber-200",
     dot: "bg-amber-500",
-    text: "text-amber-800",
+    text: "text-amber-900",
   },
   low: {
     label: "Minor Concern",
-    bg: "bg-blue-50",
-    border: "border-blue-200",
-    badge: "bg-blue-100 text-blue-800 border-blue-200",
-    dot: "bg-blue-500",
-    text: "text-blue-800",
+    bg: "bg-stone-50",
+    border: "border-[var(--border-hairline)]",
+    badge: "bg-stone-100 text-stone-700 border-stone-200",
+    dot: "bg-stone-500",
+    text: "text-stone-800",
   },
 } as const;
 
@@ -70,42 +70,61 @@ export function AgreementTerms({
   className,
 }: AgreementTermsProps) {
   const t = useTranslations();
+  const [expandedSet, setExpandedSet] = useState<Set<number>>(() => new Set([0]));
 
   const hasFlagged = flagged_clauses.length > 0;
   const isRisky = approved === false || hasFlagged;
-  const verdictLabel = isRisky ? "Risky — review before signing" : "Looks standard";
+  const verdictLabel = isRisky ? "Review recommended before signing" : "Looks standard";
   const verdictColor = isRisky
-    ? "border-red-300 bg-red-50 text-red-900"
+    ? "border-amber-300 bg-amber-50/80 text-amber-950"
     : "border-emerald-300 bg-emerald-50 text-emerald-900";
-  const verdictIcon = isRisky ? "⚠️" : "✓";
+
+  const toggleClause = (idx: number) => {
+    setExpandedSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      return next;
+    });
+  };
+
+  const allExpanded = flagged_clauses.length > 0 && expandedSet.size === flagged_clauses.length;
+
+  const toggleAll = () => {
+    if (allExpanded) {
+      setExpandedSet(new Set());
+    } else {
+      setExpandedSet(new Set(flagged_clauses.map((_, idx) => idx)));
+    }
+  };
 
   return (
     <div className={cn("space-y-5", className)}>
-
-      {/* ── Verdict banner ── */}
+      {/* Verdict banner */}
       <div
-        className={cn(
-          "flex items-start gap-3 rounded-xl border-2 p-4",
-          verdictColor
-        )}
+        className={cn("flex items-start gap-3 rounded-2xl border p-4", verdictColor)}
         role="status"
         aria-live="polite"
       >
-        <span className="text-2xl leading-none shrink-0" aria-hidden="true">{verdictIcon}</span>
+        {isRisky ? (
+          <AlertTriangle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+        ) : (
+          <CheckCircle2 className="h-5 w-5 text-[#0f3d2e] shrink-0 mt-0.5" aria-hidden="true" />
+        )}
         <div className="flex-1 min-w-0 space-y-1">
           <div className="font-bold text-sm">{verdictLabel}</div>
           <p className="text-xs leading-relaxed opacity-90">
             {isRisky
-              ? `${hasFlagged ? flagged_clauses.length : "Some"} clause${hasFlagged && flagged_clauses.length !== 1 ? "s" : ""} ${hasFlagged && flagged_clauses.length === 1 ? "needs" : "need"} your attention before you sign. We've flagged each one below with an explanation of your rights.`
+              ? `${hasFlagged ? flagged_clauses.length : "Some"} clause${hasFlagged && flagged_clauses.length !== 1 ? "s" : ""} ${hasFlagged && flagged_clauses.length === 1 ? "needs" : "need"} your attention before you sign. Expand any item below to read English and Urdu details.`
               : "No high-risk clauses were found. Your agreement appears to follow standard terms."}
           </p>
         </div>
       </div>
 
-      {/* ── Key terms ── */}
+      {/* Key terms */}
       {(rent !== undefined || deposit !== undefined || notice_period) && (
         <div
-          className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden"
+          className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden"
           aria-label="Key terms"
         >
           <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] bg-[#fbf9f5]">
@@ -117,13 +136,13 @@ export function AgreementTerms({
             {rent !== undefined && (
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-sm text-[var(--ink-muted)]">{t("rent")}</span>
-                <span className="font-bold text-sm text-[var(--ink-primary)]">{formatPKR(rent)}</span>
+                <span className="font-bold text-sm text-[var(--ink-primary)] tabular-nums">{formatPKR(rent)}</span>
               </div>
             )}
             {deposit !== undefined && (
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-sm text-[var(--ink-muted)]">{t("deposit")}</span>
-                <span className="font-bold text-sm text-[var(--ink-primary)]">{formatPKR(deposit)}</span>
+                <span className="font-bold text-sm text-[var(--ink-primary)] tabular-nums">{formatPKR(deposit)}</span>
               </div>
             )}
             {notice_period && (
@@ -136,83 +155,131 @@ export function AgreementTerms({
         </div>
       )}
 
-      {/* ── Flagged clauses ── */}
+      {/* Flagged clauses — Collapsible Accordion */}
       {hasFlagged ? (
         <div className="space-y-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
               {t("flaggedClauses")} ({flagged_clauses.length})
             </span>
+            {flagged_clauses.length > 1 && (
+              <button
+                type="button"
+                onClick={toggleAll}
+                className="text-xs font-semibold text-[var(--accent-emerald)] hover:underline underline-offset-2 cursor-pointer"
+              >
+                {allExpanded ? "Collapse all" : "Expand all"}
+              </button>
+            )}
           </div>
-          <div className="space-y-3">
+
+          <div className="space-y-2.5">
             {flagged_clauses.map((clause, i) => {
               const sev = (clause.severity as "low" | "medium" | "high") || "medium";
               const cfg = SEVERITY_CONFIG[sev];
+              const isOpen = expandedSet.has(i);
+              const previewText =
+                clause.concern || clause.text || clause.source_quote || `Clause ${i + 1}`;
+
               return (
                 <div
                   key={i}
-                  className={cn(
-                    "rounded-xl border p-4 space-y-3",
-                    cfg.bg,
-                    cfg.border
-                  )}
-                  aria-label={`Flagged clause ${i + 1}: ${cfg.label}`}
+                  className={cn("rounded-2xl border overflow-hidden transition-colors", cfg.bg, cfg.border)}
                 >
-                  {/* Severity badge */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border", cfg.badge)}>
-                      <span className={cn("h-2 w-2 rounded-full", cfg.dot)} aria-hidden="true" />
-                      {cfg.label}
-                    </span>
-                    <ListenButton
-                      text={clause.concern || clause.source_quote || clause.text || ""}
-                      className="h-8 w-8 rounded-full border border-current/20"
-                      aria-label="Listen to this clause"
-                    />
-                  </div>
-
-                  {/* Clause text */}
-                  {(clause.text || clause.source_quote) && (
-                    <div>
-                      <div className="text-xs font-semibold text-[var(--ink-muted)] mb-1 uppercase tracking-wide">
-                        Clause text
-                      </div>
-                      <p className="text-sm font-medium text-[var(--ink-primary)] leading-relaxed">
-                        &ldquo;{clause.text || clause.source_quote}&rdquo;
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Concern */}
-                  {clause.concern && (
-                    <div>
-                      <div className="text-xs font-semibold text-[var(--ink-muted)] mb-1 uppercase tracking-wide">
-                        What this means for you
-                      </div>
-                      <p className={cn("text-sm leading-relaxed", cfg.text)}>
-                        {clause.concern}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Urdu explanation per clause */}
-                  {clause.urdu_explanation && (
-                    <div className="rounded-lg bg-white/60 border border-current/10 p-3 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[var(--ink-muted)]">اردو وضاحت</span>
-                        <ListenButton
-                          text={clause.urdu_explanation}
-                          className="h-7 w-7 rounded-full border border-[var(--border-hairline)]"
-                          aria-label="Listen in Urdu"
-                        />
-                      </div>
-                      <p
-                        dir="rtl"
-                        lang="ur"
-                        className="text-sm leading-[2] text-[var(--ink-primary)] font-[Noto_Nastaliq_Urdu,Jameel_Noori_Nastaleeq,serif]"
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleClause(i)}
+                    className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-start cursor-pointer hover:bg-black/[0.02] transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0",
+                          cfg.badge
+                        )}
                       >
-                        {clause.urdu_explanation}
-                      </p>
+                        <span className={cn("h-1.5 w-1.5 rounded-full", cfg.dot)} aria-hidden="true" />
+                        {cfg.label}
+                      </span>
+                      <span className="text-xs sm:text-sm font-medium text-[var(--ink-primary)] truncate">
+                        {previewText}
+                      </span>
+                    </div>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className={cn(
+                        "size-4 shrink-0 text-[var(--ink-muted)] transition-transform duration-200",
+                        isOpen && "rotate-180"
+                      )}
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-4 pb-4 pt-2 border-t border-black/5 space-y-3 bg-white/60">
+                      {(clause.text || clause.source_quote) && (
+                        <div>
+                          <div className="text-[11px] font-semibold text-[var(--ink-muted)] mb-1 uppercase tracking-wide">
+                            Clause text
+                          </div>
+                          <p className="text-sm font-medium text-[var(--ink-primary)] leading-relaxed">
+                            &ldquo;{clause.text || clause.source_quote}&rdquo;
+                          </p>
+                        </div>
+                      )}
+
+                      {clause.concern && (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-[var(--ink-muted)] uppercase tracking-wide">
+                              What this means for you
+                            </span>
+                            <ListenButton
+                              text={clause.concern || clause.source_quote || clause.text || ""}
+                              label="Listen (EN)"
+                              ariaLabel="Listen to English explanation"
+                            />
+                          </div>
+                          <p className={cn("text-sm leading-relaxed", cfg.text)}>
+                            {clause.concern}
+                          </p>
+                        </div>
+                      )}
+
+                      {clause.urdu_explanation && (
+                        <div className="rounded-xl bg-white border border-[var(--border-hairline)] p-3 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-[var(--ink-muted)]">
+                              اردو وضاحت
+                            </span>
+                            <ListenButton
+                              text={clause.urdu_explanation}
+                              lang="ur-PK"
+                              label="اردو سنیں"
+                              stopLabel="رکیں"
+                              ariaLabel="Listen in Urdu"
+                            />
+                          </div>
+                          <p
+                            dir="rtl"
+                            lang="ur"
+                            className="text-sm leading-[2] text-[var(--ink-primary)] font-[Noto_Nastaliq_Urdu,Jameel_Noori_Nastaleeq,serif]"
+                          >
+                            {clause.urdu_explanation}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -221,23 +288,25 @@ export function AgreementTerms({
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-3">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-3">
           <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0" aria-hidden="true" />
           <p className="text-sm text-emerald-800">{t("noFlaggedClauses")}</p>
         </div>
       )}
 
-      {/* ── Urdu summary (global) ── */}
+      {/* Urdu summary (global) */}
       {urdu_explanation && (
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
           <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] bg-[#fbf9f5] flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wide">
               {t("urduExplanation")}
             </span>
             <ListenButton
               text={urdu_explanation}
-              className="h-8 w-8 rounded-full border border-[var(--border-hairline)]"
-              aria-label="Listen to Urdu explanation"
+              lang="ur-PK"
+              label="اردو سنیں"
+              stopLabel="رکیں"
+              ariaLabel="Listen to Urdu explanation"
             />
           </div>
           <div className="p-4">
@@ -252,7 +321,7 @@ export function AgreementTerms({
         </div>
       )}
 
-      {/* ── Privacy note ── */}
+      {/* Privacy note */}
       <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-4 py-3">
         <ShieldCheck className="h-4 w-4 mt-0.5 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
         <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
@@ -261,9 +330,9 @@ export function AgreementTerms({
         </p>
       </div>
 
-      {/* ── Next step CTA ── */}
+      {/* Next step CTA */}
       {caseId && (
-        <div className="rounded-xl border-2 border-[var(--accent-emerald)] bg-emerald-50 p-4 space-y-3">
+        <div className="rounded-2xl border-2 border-[var(--accent-emerald)] bg-emerald-50 p-4 space-y-3">
           <div className="space-y-1">
             <div className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-brass)]">
               Recommended next step
