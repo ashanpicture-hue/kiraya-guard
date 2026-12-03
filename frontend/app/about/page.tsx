@@ -98,14 +98,6 @@ export default function AboutPage() {
           with a qualified advocate.
         </p>
       </section>
-
-      <p className="text-xs text-[var(--ink-muted)] pt-4 border-t border-[var(--border-hairline)]">
-        This is a template for informational purposes. Consult with a qualified attorney for legal advice specific
-        to your situation. See our{" "}
-        <Link href="/terms" className="underline hover:text-[var(--ink-primary)]">Terms of Service</Link>,{" "}
-        <Link href="/privacy" className="underline hover:text-[var(--ink-primary)]">Privacy Policy</Link>, and{" "}
-        <Link href="/cookies" className="underline hover:text-[var(--ink-primary)]">Cookie Notice</Link>.
-      </p>
     </div>
   );
 }

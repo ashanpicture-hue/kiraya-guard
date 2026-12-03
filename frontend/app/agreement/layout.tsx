@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AgreementSeoAside } from "@/components/AgreementSeoAside";
 
 export const metadata: Metadata = {
   title: "Tenancy Agreement Review — Spot Risky Rental Clauses",
@@ -42,20 +43,7 @@ export default function AgreementLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(agreementJsonLd) }}
       />
       {children}
-      <aside
-        aria-label="About tenancy agreement review"
-        className="max-w-2xl mx-auto px-4 pb-10 pt-2 text-xs text-[var(--ink-muted)] leading-relaxed space-y-2 border-t border-[var(--border-hairline)]"
-      >
-        <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-          What Kiraya Guard checks in your rental agreement
-        </h2>
-        <p>
-          Upload a photo, PDF, or pasted text of your tenancy contract to review security deposit
-          refund timelines, lock-in and early termination penalties, landlord entry notice, and
-          maintenance responsibilities under Pakistani provincial rent frameworks (including Punjab,
-          Sindh, and Islamabad) with plain-language explanations in English and Urdu.
-        </p>
-      </aside>
+      <AgreementSeoAside />
     </>
   );
 }

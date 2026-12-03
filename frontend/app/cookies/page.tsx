@@ -66,10 +66,6 @@ export default function CookiesPage() {
         </p>
       </section>
 
-      <p className="text-xs text-[var(--ink-muted)] pt-4 border-t border-[var(--border-hairline)]">
-        This is a template for informational purposes. Consult with a qualified attorney for legal advice specific
-        to your situation.
-      </p>
     </div>
   );
 }

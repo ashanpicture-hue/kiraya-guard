@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useAppLocale } from "@/components/IntlProviderWrapper";
 import { ListenButton } from "./ListenButton";
 import { AuthPromptDialog } from "./AuthPromptDialog";
 import { toast } from "./ui/sonner";
@@ -74,6 +75,7 @@ export function AgreementTerms({
   className,
 }: AgreementTermsProps) {
   const t = useTranslations();
+  const { dir } = useAppLocale();
   const router = useRouter();
   const [expandedSet, setExpandedSet] = useState<Set<number>>(() => new Set([0]));
   const [authDialog, setAuthDialog] = useState<{ open: boolean; title: string }>({
@@ -91,7 +93,17 @@ export function AgreementTerms({
 
   const hasFlagged = flagged_clauses.length > 0;
   const isRisky = approved === false || hasFlagged;
-  const verdictLabel = isRisky ? "Review recommended before signing" : "Looks standard";
+  const verdictLabel = isRisky ? t("verdictRiskyTitle") : t("verdictStandardTitle");
+  const verdictDesc = isRisky
+    ? flagged_clauses.length === 1
+      ? t("verdictRiskyOneDesc")
+      : t("verdictRiskyDesc", { count: flagged_clauses.length })
+    : t("verdictStandardDesc");
+  const severityLabels = {
+    high: t("severityHigh"),
+    medium: t("severityMedium"),
+    low: t("severityLow"),
+  };
   const verdictColor = isRisky
     ? "border-amber-300 bg-amber-50/80 text-amber-950"
     : "border-emerald-300 bg-emerald-50 text-emerald-900";
@@ -130,10 +142,8 @@ export function AgreementTerms({
         )}
         <div className="flex-1 min-w-0 space-y-1">
           <div className="font-bold text-sm">{verdictLabel}</div>
-          <p className="text-xs leading-relaxed opacity-90">
-            {isRisky
-              ? `${hasFlagged ? flagged_clauses.length : "Some"} clause${hasFlagged && flagged_clauses.length !== 1 ? "s" : ""} ${hasFlagged && flagged_clauses.length === 1 ? "needs" : "need"} your attention before you sign. Expand any item below to read English and Urdu details.`
-              : "No high-risk clauses were found. Your agreement appears to follow standard terms."}
+          <p className="text-xs leading-relaxed rtl:leading-[1.95] opacity-90">
+            {verdictDesc}
           </p>
         </div>
       </div>
@@ -142,30 +152,30 @@ export function AgreementTerms({
       {(rent !== undefined || deposit !== undefined || notice_period) && (
         <div
           className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden"
-          aria-label="Key terms"
+          aria-label={t("keyTermsLabel")}
         >
           <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] bg-[#fbf9f5]">
-            <span className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wide">
-              Key Terms
+            <span className="text-xs font-semibold text-[var(--ink-muted)] uppercase tracking-wide rtl:tracking-normal">
+              {t("keyTermsLabel")}
             </span>
           </div>
           <div className="divide-y divide-[var(--border-hairline)]">
             {rent !== undefined && (
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-sm text-[var(--ink-muted)]">{t("rent")}</span>
-                <span className="font-bold text-sm text-[var(--ink-primary)] tabular-nums">{formatPKR(rent)}</span>
+                <bdi dir="ltr" className="font-bold text-sm text-[var(--ink-primary)] tabular-nums">{formatPKR(rent)}</bdi>
               </div>
             )}
             {deposit !== undefined && (
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-sm text-[var(--ink-muted)]">{t("deposit")}</span>
-                <span className="font-bold text-sm text-[var(--ink-primary)] tabular-nums">{formatPKR(deposit)}</span>
+                <bdi dir="ltr" className="font-bold text-sm text-[var(--ink-primary)] tabular-nums">{formatPKR(deposit)}</bdi>
               </div>
             )}
             {notice_period && (
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-sm text-[var(--ink-muted)]">{t("noticePeriod")}</span>
-                <span className="font-bold text-sm text-[var(--ink-primary)]">{notice_period}</span>
+                <bdi dir={dir} className="font-bold text-sm text-[var(--ink-primary)] tabular-nums">{notice_period}</bdi>
               </div>
             )}
           </div>
@@ -185,7 +195,7 @@ export function AgreementTerms({
                 onClick={toggleAll}
                 className="text-xs font-semibold text-[var(--accent-emerald)] hover:underline underline-offset-2 cursor-pointer"
               >
-                {allExpanded ? "Collapse all" : "Expand all"}
+                {allExpanded ? t("collapseAll") : t("expandAll")}
               </button>
             )}
           </div>
@@ -196,7 +206,9 @@ export function AgreementTerms({
               const cfg = SEVERITY_CONFIG[sev];
               const isOpen = expandedSet.has(i);
               const previewText =
-                clause.concern || clause.text || clause.source_quote || `Clause ${i + 1}`;
+                dir === "rtl"
+                  ? clause.urdu_explanation || clause.concern || clause.text || clause.source_quote || `شق ${i + 1}`
+                  : clause.concern || clause.text || clause.source_quote || `Clause ${i + 1}`;
 
               return (
                 <div
@@ -217,7 +229,7 @@ export function AgreementTerms({
                         )}
                       >
                         <span className={cn("h-1.5 w-1.5 rounded-full", cfg.dot)} aria-hidden="true" />
-                        {cfg.label}
+                        {severityLabels[sev]}
                       </span>
                       <span className="text-xs sm:text-sm font-medium text-[var(--ink-primary)] truncate">
                         {previewText}
@@ -247,10 +259,10 @@ export function AgreementTerms({
                     <div className="px-4 pb-4 pt-2 border-t border-black/5 space-y-3 bg-white/60">
                       {(clause.text || clause.source_quote) && (
                         <div>
-                          <div className="text-[11px] font-semibold text-[var(--ink-muted)] mb-1 uppercase tracking-wide">
-                            Clause text
+                          <div className="text-[11px] font-semibold text-[var(--ink-muted)] mb-1 uppercase tracking-wide rtl:tracking-normal">
+                            {t("clauseTextLabel")}
                           </div>
-                          <p className="text-sm font-medium text-[var(--ink-primary)] leading-relaxed">
+                          <p dir="ltr" className="text-sm font-medium text-[var(--ink-primary)] leading-relaxed text-start">
                             &ldquo;{clause.text || clause.source_quote}&rdquo;
                           </p>
                         </div>
@@ -259,16 +271,17 @@ export function AgreementTerms({
                       {clause.concern && (
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-[var(--ink-muted)] uppercase tracking-wide">
-                              What this means for you
+                            <span className="text-[11px] font-semibold text-[var(--ink-muted)] uppercase tracking-wide rtl:tracking-normal">
+                              {t("whatThisMeansLabel")}
                             </span>
                             <ListenButton
                               text={clause.concern || clause.source_quote || clause.text || ""}
-                              label="Listen (EN)"
-                              ariaLabel="Listen to English explanation"
+                              label={t("listenEnLabel")}
+                              stopLabel={t("stopLabel")}
+                              ariaLabel={t("listenEnLabel")}
                             />
                           </div>
-                          <p className={cn("text-sm leading-relaxed", cfg.text)}>
+                          <p dir="ltr" className={cn("text-sm leading-relaxed text-start", cfg.text)}>
                             {clause.concern}
                           </p>
                         </div>
@@ -278,14 +291,14 @@ export function AgreementTerms({
                         <div className="rounded-xl bg-white border border-[var(--border-hairline)] p-3 space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                              اردو وضاحت
+                              {t("urduExplanationHeading")}
                             </span>
                             <ListenButton
                               text={clause.urdu_explanation}
                               lang="ur-PK"
-                              label="اردو سنیں"
-                              stopLabel="رکیں"
-                              ariaLabel="Listen in Urdu"
+                              label={t("listenUrLabel")}
+                              stopLabel={t("stopUrLabel")}
+                              ariaLabel={t("listenUrLabel")}
                             />
                           </div>
                           <p
@@ -321,9 +334,9 @@ export function AgreementTerms({
             <ListenButton
               text={urdu_explanation}
               lang="ur-PK"
-              label="اردو سنیں"
-              stopLabel="رکیں"
-              ariaLabel="Listen to Urdu explanation"
+              label={t("listenUrLabel")}
+              stopLabel={t("stopUrLabel")}
+              ariaLabel={t("listenUrLabel")}
             />
           </div>
           <div className="p-4">
@@ -341,9 +354,9 @@ export function AgreementTerms({
       {/* Privacy note */}
       <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-4 py-3">
         <ShieldCheck className="h-4 w-4 mt-0.5 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
-        <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-          <span className="font-semibold text-[var(--ink-primary)]">Your document stays private.</span>{" "}
-          Agreement text is processed in your session only and is not stored on any third-party server.
+        <p className="text-xs text-[var(--ink-muted)] leading-relaxed rtl:leading-[1.95]">
+          <span className="font-semibold text-[var(--ink-primary)]">{t("privacyTitle")}</span>{" "}
+          {t("privacyDesc")}
         </p>
       </div>
 
@@ -353,28 +366,28 @@ export function AgreementTerms({
           <button
             type="button"
             onClick={() =>
-              requireAuth("Sign in to export or save your agreement report", () => {
+              requireAuth(t("signInToExport"), () => {
                 window.print();
               })
             }
             className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-4 min-h-[42px] text-xs font-semibold text-[var(--ink-primary)] hover:bg-[#f3efe6] cursor-pointer transition-colors"
           >
-            <span>Save / Export Report (PDF)</span>
+            <span>{t("saveExportPdf")}</span>
           </button>
           <button
             type="button"
             onClick={() =>
-              requireAuth("Sign in to continue on your phone", () => {
+              requireAuth(t("signInToPhone"), () => {
                 const url = typeof window !== "undefined" ? window.location.href : "";
                 if (url) navigator.clipboard?.writeText(url);
-                toast.success("Mobile hand-off link copied", {
-                  description: "Open this link on your phone while signed in to continue.",
+                toast.success(t("phoneLinkCopied"), {
+                  description: t("phoneLinkCopiedDesc"),
                 });
               })
             }
             className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] px-4 min-h-[42px] text-xs font-semibold text-[var(--ink-primary)] hover:bg-[#f3efe6] cursor-pointer transition-colors"
           >
-            <span>Continue on Phone</span>
+            <span>{t("continueOnPhone")}</span>
           </button>
         </div>
       </div>
@@ -383,29 +396,27 @@ export function AgreementTerms({
       {caseId && (
         <div className="rounded-2xl border-2 border-[var(--accent-emerald)] bg-emerald-50 p-4 space-y-3">
           <div className="space-y-1">
-            <div className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-brass)]">
-              Recommended next step
+            <div className="text-xs font-semibold uppercase tracking-wide rtl:tracking-normal text-[var(--accent-brass)]">
+              {t("recommendedNextStep")}
             </div>
             <div className="font-bold text-[var(--ink-primary)]">
-              Send for landlord acknowledgment
+              {t("sendForLandlordAckTitle")}
             </div>
-            <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-              Share this analysis with your landlord. They&apos;ll receive a simple confirmation
-              page — no account needed. Their confirmation creates a timestamped record
-              that protects both parties.
+            <p className="text-xs text-[var(--ink-muted)] leading-relaxed rtl:leading-[1.95]">
+              {t("sendForLandlordAckDesc")}
             </p>
           </div>
           <button
             type="button"
             onClick={() =>
-              requireAuth("Sign in to get Landlord Acknowledgment", () => {
+              requireAuth(t("signInForLandlordAck"), () => {
                 router.push(`/ack/${caseId}`);
               })
             }
-            className="kg-press inline-flex w-full items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[var(--accent-emerald)] text-white text-sm font-bold shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer"
+            className="kg-press inline-flex w-full items-center justify-center gap-2.5 min-h-[48px] rounded-xl bg-[var(--accent-emerald)] text-white text-sm font-bold shadow-sm hover:bg-[var(--accent-emerald-hover)] transition-colors cursor-pointer"
           >
-            Get Landlord Acknowledgment
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <span>{t("getLandlordAckCta")}</span>
+            <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
           </button>
         </div>
       )}

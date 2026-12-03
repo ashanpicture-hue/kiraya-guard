@@ -17,9 +17,9 @@ export function JourneyStepper({ currentStep, className }: JourneyStepperProps) 
   const arrow = dir === "rtl" ? "←" : "→";
 
   const steps = [
-    { step: 1 as const, label: t("agreement"), href: "/agreement", num: "01" },
-    { step: 2 as const, label: t("inspect"), href: "/inspect", num: "02" },
-    { step: 3 as const, label: t("moveout"), href: "/moveout", num: "03" },
+    { step: 1 as const, label: t("agreement"), href: "/agreement", num: dir === "rtl" ? "۱" : "01" },
+    { step: 2 as const, label: t("inspect"), href: "/inspect", num: dir === "rtl" ? "۲" : "02" },
+    { step: 3 as const, label: t("moveout"), href: "/moveout", num: dir === "rtl" ? "۳" : "03" },
   ];
 
   return (
@@ -33,7 +33,7 @@ export function JourneyStepper({ currentStep, className }: JourneyStepperProps) 
               href={s.href}
               aria-current={isActive ? "step" : undefined}
               className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors w-full min-w-0",
+                "flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors w-full min-w-0",
                 isActive
                   ? "bg-[var(--accent-emerald)] text-white shadow-sm"
                   : isDone
@@ -42,9 +42,11 @@ export function JourneyStepper({ currentStep, className }: JourneyStepperProps) 
               )}
             >
               {isDone ? (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               ) : (
-                <span className="font-mono text-[10px] opacity-80 shrink-0">{s.num}</span>
+                <bdi dir="ltr" className="font-mono text-xs font-bold opacity-85 shrink-0">
+                  {s.num}
+                </bdi>
               )}
               <span className="truncate">{s.label}</span>
             </Link>

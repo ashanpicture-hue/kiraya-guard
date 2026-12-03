@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useAppLocale } from "@/components/IntlProviderWrapper";
 import { AgreementTerms } from "@/components/AgreementTerms";
 import { MicButton } from "@/components/MicButton";
 import { CameraFrame } from "@/components/CameraFrame";
@@ -38,6 +39,7 @@ type InputMode = "upload" | "paste" | "camera";
 
 export default function AgreementPage() {
   const t = useTranslations();
+  const { locale } = useAppLocale();
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const [inputMode, setInputMode] = useState<InputMode>("upload");
@@ -66,7 +68,7 @@ export default function AgreementPage() {
       setResult({
         rent: 45000,
         deposit: 135000,
-        notice_period: "15 days",
+        notice_period: locale === "ur" ? "15 دن" : "15 days",
         flagged_clauses: [
           {
             text: "Landlord may forfeit the entire security deposit for any paint fade or normal wear and tear.",
@@ -306,7 +308,13 @@ export default function AgreementPage() {
                     {image ? t("replaceImage") : t("uploadAgreementPhotoOrPdf")}
                   </span>
                   <span className="text-xs text-[var(--ink-muted)]">
-                    {t("uploadSupportedFormats")}
+                    {t("uploadFormatsPrefix")}{" "}
+                    <bdi dir="ltr" className="font-mono font-medium">
+                      PDF, JPG, PNG
+                    </bdi>
+                  </span>
+                  <span className="mt-1 inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+                    {t("stampPaperPagesBadge")}
                   </span>
                 </label>
 
@@ -389,13 +397,18 @@ export default function AgreementPage() {
               />
             )}
 
-            {/* Primary Action Area — No dead disabled CTA */}
-            {hasInput ? (
+            {/* Primary Action Area — Always visible Submit CTA */}
+            <div className="space-y-3">
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={loading}
-                className="kg-press w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] shadow-sm cursor-pointer text-sm font-bold transition-all disabled:opacity-60"
+                disabled={!hasInput || loading}
+                className={cn(
+                  "kg-press w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-xl text-sm font-bold transition-all",
+                  hasInput && !loading
+                    ? "bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] shadow-sm cursor-pointer"
+                    : "bg-[var(--accent-emerald)]/45 text-white/90 cursor-not-allowed"
+                )}
               >
                 {loading ? (
                   <>
@@ -404,24 +417,26 @@ export default function AgreementPage() {
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    {t("checkAgreement")}
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t("checkAgreement")}</span>
                   </>
                 )}
               </button>
-            ) : (
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-                  {t("addAgreementHint")}
-                </p>
-                <Link
-                  href="/agreement?sample=1"
-                  className="shrink-0 inline-flex items-center justify-center rounded-xl bg-[var(--accent-brass)] px-4 min-h-[40px] text-xs font-semibold text-white hover:opacity-90 transition-opacity"
-                >
-                  {t("exploreSampleReport")}
-                </Link>
-              </div>
-            )}
+
+              {!hasInput && (
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs text-[var(--ink-muted)] leading-relaxed rtl:leading-[1.95]">
+                    {t("addAgreementHint")}
+                  </p>
+                  <Link
+                    href="/agreement?sample=1"
+                    className="shrink-0 inline-flex items-center justify-center rounded-xl bg-[var(--accent-brass)] px-4 min-h-[40px] text-xs font-semibold text-white hover:opacity-90 transition-opacity"
+                  >
+                    {t("exploreSampleReport")}
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
