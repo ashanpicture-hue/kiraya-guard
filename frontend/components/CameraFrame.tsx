@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { Camera as CameraIcon, Square, ArrowRight } from "./icons";
 import { Button } from "./ui/button";
 import { useTranslations } from "next-intl";
@@ -54,6 +54,35 @@ export function CameraFrame({ onFrameCaptured, disabled, className }: CameraFram
     setIsCameraOn(false);
     setCapturing(false);
   }, []);
+
+  // Automatically stop camera when user switches tabs, closes/leaves page, unmounts, or component is disabled
+  useEffect(() => {
+    if (disabled && isCameraOn) {
+      stopCamera();
+    }
+  }, [disabled, isCameraOn, stopCamera]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopCamera();
+      }
+    };
+    const handlePageHide = () => {
+      stopCamera();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("beforeunload", handlePageHide);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("beforeunload", handlePageHide);
+      stopCamera();
+    };
+  }, [stopCamera]);
 
   const captureFrame = useCallback(() => {
     if (!videoRef.current || !canvasRef.current) return;
