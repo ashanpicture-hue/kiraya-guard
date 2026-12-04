@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { completeOAuthFromHash } from "@/lib/supabase";
+import { consumeReturnUrl } from "@/lib/auth";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -15,7 +16,7 @@ export default function AuthCallbackPage() {
     // OAuth PKCE / implicit flow — tokens come back in hash
     if (hash && hash.includes("access_token")) {
       completeOAuthFromHash(hash)
-        .then(() => router.replace("/"))
+        .then(() => router.replace(consumeReturnUrl()))
         .catch((err) => setError(err.message));
       return;
     }

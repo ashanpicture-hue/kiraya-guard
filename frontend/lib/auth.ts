@@ -55,6 +55,53 @@ export function clearSession(): void {
     for (const k of keysToRemove) {
       localStorage.removeItem(k);
     }
+    sessionStorage.removeItem("kg_draft_inspect");
+    sessionStorage.removeItem("kg_draft_agreement");
+    sessionStorage.removeItem("kg_draft_moveout");
     window.dispatchEvent(new Event("storage"));
   } catch {}
+}
+
+const RETURN_TO_KEY = "kg_return_to";
+
+function isSafeRelativePath(path: string | null | undefined): path is string {
+  if (!path) return false;
+  if (!path.startsWith("/") || path.startsWith("//")) return false;
+  if (path.startsWith("/login") || path.startsWith("/signup") || path.startsWith("/auth/")) {
+    return false;
+  }
+  return true;
+}
+
+/** Save the current path so login/signup/OAuth returns the user where they left off. */
+export function saveReturnUrl(path?: string): void {
+  if (typeof window === "undefined") return;
+  const target = path ?? `${window.location.pathname}${window.location.search}`;
+  if (!isSafeRelativePath(target)) return;
+  try {
+    sessionStorage.setItem(RETURN_TO_KEY, target);
+  } catch {}
+}
+
+/** Read the saved return URL (checking ?next= first, then sessionStorage). */
+export function getReturnUrl(): string {
+  if (typeof window === "undefined") return "/";
+  try {
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    if (isSafeRelativePath(nextParam)) return nextParam;
+    const stored = sessionStorage.getItem(RETURN_TO_KEY);
+    if (isSafeRelativePath(stored)) return stored;
+  } catch {}
+  return "/";
+}
+
+/** Read and clear the saved return URL. */
+export function consumeReturnUrl(): string {
+  const target = getReturnUrl();
+  if (typeof window !== "undefined") {
+    try {
+      sessionStorage.removeItem(RETURN_TO_KEY);
+    } catch {}
+  }
+  return target;
 }

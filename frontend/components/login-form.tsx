@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { signInWithEmail, signInWithOAuth } from "@/lib/supabase";
+import { consumeReturnUrl, getReturnUrl, saveReturnUrl } from "@/lib/auth";
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -52,7 +53,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
     setError(null);
     try {
       await signInWithEmail(email, password, turnstileToken);
-      router.push("/");
+      router.push(consumeReturnUrl());
     } catch (err: any) {
       setError(err.message || "Unable to sign in");
       setTurnstileToken(null);
@@ -65,6 +66,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
     setOauthLoading(provider);
     setError(null);
     try {
+      saveReturnUrl(getReturnUrl());
       signInWithOAuth(provider);
     } catch (err: any) {
       setError(err.message);
@@ -127,15 +129,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
                 />
               </div>
               <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <a
-                    href="#"
-                    className="ml-auto text-sm underline-offset-4 hover:underline text-muted-foreground"
-                  >
-                    Forgot password?
-                  </a>
-                </div>
+                <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
                   type="password"
@@ -172,8 +166,8 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
       </Card>
       <p className="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary">
         By signing in, you agree to our{" "}
-        <Link href="/agreement">Terms of Service</Link> and{" "}
-        <a href="#">Privacy Policy</a>.
+        <Link href="/terms">Terms of Service</Link> and{" "}
+        <Link href="/privacy">Privacy Policy</Link>.
       </p>
     </div>
   );

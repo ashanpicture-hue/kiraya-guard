@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShieldCheck } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { saveReturnUrl } from "@/lib/auth";
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const [checked, setChecked] = useState(false);
@@ -40,12 +41,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link href="/login" className="flex-1">
+          <Link href="/login" onClick={() => saveReturnUrl()} className="flex-1">
             <Button className="w-full h-11 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-semibold">
               Sign in
             </Button>
           </Link>
-          <Link href="/signup" className="flex-1">
+          <Link href="/signup" onClick={() => saveReturnUrl()} className="flex-1">
             <Button className="w-full h-11 rounded-xl border border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] hover:bg-[#fbf9f5] font-semibold">
               Create account
             </Button>

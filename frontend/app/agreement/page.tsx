@@ -59,7 +59,53 @@ function AgreementPageContent() {
   const [submitted, setSubmitted] = useState(false);
   const [inputExpanded, setInputExpanded] = useState(true);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const isSample =
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("sample") === "1";
+
+    if (!isSample) {
+      try {
+        const raw = sessionStorage.getItem("kg_draft_agreement");
+        if (raw) {
+          const d = JSON.parse(raw);
+          if (d.inputMode) setInputMode(d.inputMode);
+          if (typeof d.agreementText === "string") setAgreementText(d.agreementText);
+          if (typeof d.fileName === "string" || d.fileName === null) setFileName(d.fileName);
+          if (d.result) {
+            setResult(d.result);
+            setCaseId(d.caseId ?? null);
+            setApproved(typeof d.approved === "boolean" ? d.approved : null);
+            setSubmitted(!!d.submitted);
+            setInputExpanded(d.inputExpanded ?? false);
+          }
+        }
+      } catch {}
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      sessionStorage.setItem(
+        "kg_draft_agreement",
+        JSON.stringify({
+          inputMode,
+          agreementText,
+          fileName,
+          result,
+          caseId,
+          approved,
+          submitted,
+          inputExpanded,
+        })
+      );
+    } catch {}
+  }, [hydrated, inputMode, agreementText, fileName, result, caseId, approved, submitted, inputExpanded]);
 
   useEffect(() => {
     if (isSample) {

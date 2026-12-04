@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { signUpWithEmail, signInWithOAuth } from "@/lib/supabase";
+import { consumeReturnUrl, getReturnUrl, saveReturnUrl } from "@/lib/auth";
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -64,7 +65,7 @@ export function SignupForm({ className, ...props }: React.ComponentPropsWithoutR
     try {
       const data = await signUpWithEmail(email, password, fullName, turnstileToken);
       if (data?.access_token) {
-        router.push("/");
+        router.push(consumeReturnUrl());
       } else {
         setSuccess(true);
       }
@@ -80,6 +81,7 @@ export function SignupForm({ className, ...props }: React.ComponentPropsWithoutR
     setOauthLoading(provider);
     setError(null);
     try {
+      saveReturnUrl(getReturnUrl());
       signInWithOAuth(provider);
     } catch (err: any) {
       setError(err.message);
@@ -220,8 +222,8 @@ export function SignupForm({ className, ...props }: React.ComponentPropsWithoutR
       </Card>
       <p className="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary">
         By creating an account, you agree to our{" "}
-        <Link href="/agreement">Terms of Service</Link> and{" "}
-        <a href="#">Privacy Policy</a>.
+        <Link href="/terms">Terms of Service</Link> and{" "}
+        <Link href="/privacy">Privacy Policy</Link>.
       </p>
     </div>
   );

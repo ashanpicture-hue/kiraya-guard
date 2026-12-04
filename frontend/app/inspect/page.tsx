@@ -100,6 +100,32 @@ export default function InspectPage() {
   };
   const canSubmit = !loading && !!activeRoom && frames.length > 0;
 
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("kg_draft_inspect");
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (typeof d.room === "string") setRoom(d.room);
+        if (typeof d.customRoom === "string") setCustomRoom(d.customRoom);
+        if (d.roomData && typeof d.roomData === "object") setRoomData(d.roomData);
+        if (Array.isArray(d.inspectedRooms)) setInspectedRooms(d.inspectedRooms);
+      }
+    } catch {}
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      sessionStorage.setItem(
+        "kg_draft_inspect",
+        JSON.stringify({ room, customRoom, roomData, inspectedRooms })
+      );
+    } catch {}
+  }, [hydrated, room, customRoom, roomData, inspectedRooms]);
+
   useEffect(() => {
     if (room === "Other") {
       customRoomInputRef.current?.focus();

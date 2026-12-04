@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ShieldCheck } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { saveReturnUrl } from "@/lib/auth";
 import {
   Dialog,
   DialogContent,
@@ -40,12 +41,12 @@ export function AuthPromptDialog({
         </DialogHeader>
 
         <DialogFooter className="pt-2 sm:justify-start">
-          <Link href="/login" className="flex-1">
+          <Link href="/login" onClick={() => saveReturnUrl()} className="flex-1">
             <Button className="w-full h-11 rounded-xl bg-[var(--accent-emerald)] text-white hover:bg-[var(--accent-emerald-hover)] font-semibold">
               Sign in
             </Button>
           </Link>
-          <Link href="/signup" className="flex-1">
+          <Link href="/signup" onClick={() => saveReturnUrl()} className="flex-1">
             <Button
               variant="outline"
               className="w-full h-11 rounded-xl font-semibold"

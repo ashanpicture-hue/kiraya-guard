@@ -13,7 +13,7 @@ import { AuthPromptDialog } from "@/components/AuthPromptDialog";
 import { CheckCircle2, ArrowRight, FileText } from "@/components/icons";
 import { ErrorState } from "@/components/ErrorState";
 import { postInspect, postMoveout, saveCaseLocally } from "@/lib/api";
-import { getAccessToken } from "@/lib/auth";
+import { getAccessToken, saveReturnUrl } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 interface Frame {
@@ -86,15 +86,53 @@ export default function MoveOutPage() {
     action();
   };
 
+  const [hydrated, setHydrated] = useState(false);
+
   useEffect(() => {
     setIsSignedIn(!!getAccessToken());
     const rooms = loadSavedInspectRooms();
     setSavedRooms(rooms);
-    if (rooms.length > 0) {
+    let restored = false;
+    try {
+      const raw = sessionStorage.getItem("kg_draft_moveout");
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (typeof d.selectedRoom === "string") setSelectedRoom(d.selectedRoom);
+        if (Array.isArray(d.moveInFrames)) setMoveInFrames(d.moveInFrames);
+        if (Array.isArray(d.moveOutFrames)) setMoveOutFrames(d.moveOutFrames);
+        if (typeof d.narration === "string") setNarration(d.narration);
+        if (d.stage === "movein" || d.stage === "moveout") setStage(d.stage);
+        if (typeof d.skipMoveIn === "boolean") setSkipMoveIn(d.skipMoveIn);
+        if (d.result) setResult(d.result);
+        if (d.caseId) setCaseId(d.caseId);
+        restored = true;
+      }
+    } catch {}
+    if (!restored && rooms.length > 0) {
       setSelectedRoom(rooms[0]);
       setStage("moveout");
     }
+    setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      sessionStorage.setItem(
+        "kg_draft_moveout",
+        JSON.stringify({
+          selectedRoom,
+          moveInFrames,
+          moveOutFrames,
+          narration,
+          stage,
+          skipMoveIn,
+          result,
+          caseId,
+        })
+      );
+    } catch {}
+  }, [hydrated, selectedRoom, moveInFrames, moveOutFrames, narration, stage, skipMoveIn, result, caseId]);
 
   const handleMoveInFrame = useCallback(
     (dataUrl: string) => {
@@ -218,6 +256,7 @@ export default function MoveOutPage() {
           </span>
           <Link
             href="/login"
+            onClick={() => saveReturnUrl()}
             className="font-semibold text-[var(--accent-emerald)] hover:underline"
           >
             Sign in →
