@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useAppLocale } from "@/components/IntlProviderWrapper";
 import { getAccessToken, clearSession } from "@/lib/auth";
 import { deleteAccount } from "@/lib/api";
+import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 
 export function AppHeader() {
   const t = useTranslations();
@@ -24,6 +25,7 @@ export function AppHeader() {
   const isAckPage = pathname?.startsWith("/ack");
   const [signedIn, setSignedIn] = useState(false);
   const [headerError, setHeaderError] = useState<string | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
     setSignedIn(!!getAccessToken());
@@ -35,20 +37,13 @@ export function AppHeader() {
     window.location.href = "/";
   };
 
-  const handleDeleteAccount = async () => {
-    if (!window.confirm("Delete your account and all saved agreements/inspections permanently? This cannot be undone.")) {
-      return;
-    }
+  const handleConfirmDeleteAccount = async () => {
     setHeaderError(null);
-    try {
-      await deleteAccount();
-      clearSession();
-      localStorage.removeItem("kg_cases");
-      setSignedIn(false);
-      window.location.href = "/";
-    } catch (err: any) {
-      setHeaderError(err?.message || "Failed to delete account. Please try again.");
-    }
+    await deleteAccount();
+    clearSession();
+    setSignedIn(false);
+    setDeleteDialogOpen(false);
+    window.location.href = "/";
   };
 
   const [tracker, setTracker] = useState({
@@ -157,7 +152,7 @@ export function AppHeader() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleDeleteAccount}
+                  onClick={() => setDeleteDialogOpen(true)}
                   className="px-2.5 min-h-[40px] rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Delete account
@@ -216,6 +211,11 @@ export function AppHeader() {
           </div>
         </nav>
       )}
+      <DeleteAccountDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirmDelete={handleConfirmDeleteAccount}
+      />
     </>
   );
 }
