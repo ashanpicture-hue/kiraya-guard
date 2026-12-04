@@ -15,6 +15,7 @@ type ButtonSize = "default" | "sm" | "lg" | "icon" | "icon-sm" | "icon-lg";
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  asChild?: boolean;
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -41,8 +42,46 @@ const sizeClasses: Record<ButtonSize, string> = {
   "icon-lg": "size-11 rounded-xl",
 };
 
+function buttonVariants({
+  variant = "default",
+  size = "default",
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+} = {}) {
+  return cn(
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all cursor-pointer select-none",
+    "active:scale-[0.98]",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-emerald)] focus-visible:ring-offset-2",
+    "disabled:pointer-events-none disabled:opacity-50",
+    "aria-invalid:border-[#9e2a2b] aria-invalid:ring-2 aria-invalid:ring-[#9e2a2b]/25",
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    variantClasses[variant],
+    sizeClasses[size],
+    className
+  );
+}
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "default", size = "default", type = "button", ...props }, ref) => {
+  ({ className, variant = "default", size = "default", type = "button", asChild = false, children, ...props }, ref) => {
+    const classes = buttonVariants({ variant, size, className });
+
+    if (asChild && React.isValidElement(children)) {
+      const childProps = children.props as { className?: string };
+      return React.cloneElement(
+        children as React.ReactElement<Record<string, unknown>>,
+        {
+          "data-slot": "button",
+          "data-variant": variant,
+          "data-size": size,
+          className: cn(classes, childProps.className),
+          ...props,
+        }
+      );
+    }
+
     return (
       <button
         ref={ref}
@@ -50,23 +89,15 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         data-slot="button"
         data-variant={variant}
         data-size={size}
-        className={cn(
-          "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all cursor-pointer select-none",
-          "active:scale-[0.98]",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-emerald)] focus-visible:ring-offset-2",
-          "disabled:pointer-events-none disabled:opacity-50",
-          "aria-invalid:border-[#9e2a2b] aria-invalid:ring-2 aria-invalid:ring-[#9e2a2b]/25",
-          "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-          variantClasses[variant],
-          sizeClasses[size],
-          className
-        )}
+        className={classes}
         {...props}
-      />
+      >
+        {children}
+      </button>
     );
   }
 );
 Button.displayName = "Button";
 
-export { Button };
+export { Button, buttonVariants };
 export type { ButtonProps, ButtonVariant, ButtonSize };

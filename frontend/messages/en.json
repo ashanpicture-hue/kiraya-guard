@@ -347,5 +347,9 @@
   "moveoutPreviewCompareTitle": "Side-by-side condition report",
   "moveoutPreviewCompareDesc": "Separates normal wear-and-tear from actual damage room by room.",
   "moveoutPreviewLetterTitle": "Deposit return demand letter",
-  "moveoutPreviewLetterDesc": "Ready-to-print or WhatsApp-shareable letter with your deposit details."
+  "moveoutPreviewLetterDesc": "Ready-to-print or WhatsApp-shareable letter with your deposit details.",
+  "account": "Account",
+  "signedIn": "Signed in",
+  "logOut": "Log out",
+  "deleteAccount": "Delete account"
 }

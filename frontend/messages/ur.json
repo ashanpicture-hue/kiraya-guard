@@ -347,5 +347,9 @@
   "moveoutPreviewCompareTitle": "آمنے سامنے حالت کی رپورٹ",
   "moveoutPreviewCompareDesc": "ہر کمرے میں عام گھساؤ اور اصل نقصان کو الگ الگ واضح کرتا ہے۔",
   "moveoutPreviewLetterTitle": "ڈپازٹ واپسی کا مطالبہ خط",
-  "moveoutPreviewLetterDesc": "پرنٹ یا واٹس ایپ پر شیئر کرنے کے لیے تیار خط۔"
+  "moveoutPreviewLetterDesc": "پرنٹ یا واٹس ایپ پر شیئر کرنے کے لیے تیار خط۔",
+  "account": "اکاؤنٹ",
+  "signedIn": "لاگ ان",
+  "logOut": "لاگ آؤٹ",
+  "deleteAccount": "اکاؤنٹ حذف کریں"
 }

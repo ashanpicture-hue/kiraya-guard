@@ -140,7 +140,7 @@ export default function RootLayout({
           </a>
           <AppHeader />
           <OfflineBanner />
-          <main id="main-content" tabIndex={-1} className="flex-1 pb-20 sm:pb-0 outline-none">
+          <main id="main-content" tabIndex={-1} className="flex-1 pb-20 md:pb-0 outline-none">
             {children}
           </main>
           <AppFooter />

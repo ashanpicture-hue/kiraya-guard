@@ -11,24 +11,44 @@ import {
   Camera,
   ArrowLeftRight,
   Languages,
+  ChevronDown,
+  LogOut,
+  Trash2,
+  User,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useAppLocale } from "@/components/IntlProviderWrapper";
 import { getAccessToken, clearSession } from "@/lib/auth";
 import { deleteAccount } from "@/lib/api";
 import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
+import { LoginButton } from "@/components/LoginButton";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function AppHeader() {
   const t = useTranslations();
   const pathname = usePathname();
   const { locale, toggleLocale } = useAppLocale();
   const isAckPage = pathname?.startsWith("/ack");
+  const isAuthPage = pathname === "/login" || pathname === "/signup";
   const [signedIn, setSignedIn] = useState(false);
   const [headerError, setHeaderError] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
-    setSignedIn(!!getAccessToken());
+    const syncAuth = () => setSignedIn(!!getAccessToken());
+    syncAuth();
+    window.addEventListener("storage", syncAuth);
+    return () => window.removeEventListener("storage", syncAuth);
   }, [pathname]);
 
   const handleLogout = () => {
@@ -46,42 +66,6 @@ export function AppHeader() {
     window.location.href = "/";
   };
 
-  const [tracker, setTracker] = useState({
-    deposit: "PKR 120,000",
-    agreementDone: false,
-    roomsDone: 0,
-    landlordAck: false,
-  });
-
-  useEffect(() => {
-    const readTracker = () => {
-      try {
-        const rawCases = localStorage.getItem("kg_cases");
-        const cases: any[] = rawCases ? JSON.parse(rawCases) : [];
-        let agreementDone = false;
-        let roomsDone = 0;
-        let landlordAck = false;
-        let deposit = localStorage.getItem("kg_deposit_amount") || "PKR 120,000";
-
-        for (const c of cases) {
-          const detailRaw = localStorage.getItem(`kg_case_${c.id}`);
-          const detail = detailRaw ? JSON.parse(detailRaw) : null;
-          if (detail?.endpoint === "/agreement" && detail?.result) {
-            agreementDone = true;
-            const dep = detail.result?.data?.deposit || detail.result?.deposit;
-            if (dep && typeof dep === "string") deposit = dep;
-          }
-          if (detail?.endpoint === "/inspect") roomsDone += 1;
-          if (detail?.acknowledged) landlordAck = true;
-        }
-        setTracker({ deposit, agreementDone, roomsDone: Math.min(roomsDone, 6), landlordAck });
-      } catch {}
-    };
-    readTracker();
-    window.addEventListener("storage", readTracker);
-    return () => window.removeEventListener("storage", readTracker);
-  }, [pathname]);
-
   const navItems = [
     { href: "/", label: t("home"), icon: Home },
     { href: "/agreement", label: t("agreement"), icon: FileText },
@@ -92,102 +76,156 @@ export function AppHeader() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-paper)]/95 backdrop-blur-md print:hidden">
-        <div className="max-w-3xl mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
           <Link
             href={isAckPage ? "#" : "/"}
-            className="flex items-center gap-2 group min-h-[44px] rounded-lg px-1 shrink-0"
+            className="flex items-center gap-2.5 group min-h-[44px] rounded-lg px-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-emerald)]"
           >
-            <div className="h-9 w-9 rounded-lg bg-[var(--accent-emerald)] text-[#fbf9f5] flex items-center justify-center shadow-sm group-hover:bg-[var(--accent-emerald-hover)] transition-colors shrink-0">
-              <ShieldCheck className="h-5 w-5 text-[#e6c280]" aria-hidden="true" />
+            <div className="size-9 rounded-lg bg-[var(--accent-emerald)] text-[#fbf9f5] flex items-center justify-center shadow-sm group-hover:bg-[var(--accent-emerald-hover)] transition-colors shrink-0">
+              <ShieldCheck className="size-5 text-[#e6c280]" aria-hidden="true" />
             </div>
             <span className="font-bold text-base sm:text-lg tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
               {t("appName")}
             </span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
             {!isAckPage && (
-              <nav aria-label="Main navigation" className="hidden sm:flex items-center gap-1">
-                {navItems.map((item) => {
-                  const active = pathname === item.href;
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0",
-                        active
-                          ? "bg-[var(--accent-emerald)] text-white shadow-sm"
-                          : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-black/5"
-                      )}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
+              <>
+                <nav
+                  aria-label="Main navigation"
+                  className="hidden md:flex items-center gap-1"
+                >
+                  {navItems.map((item) => {
+                    const active = pathname === item.href;
+                    const Icon = item.icon;
+                    return (
+                      <Button
+                        key={item.href}
+                        asChild
+                        variant={active ? "default" : "ghost"}
+                        size="sm"
+                        className={cn(
+                          "h-9 px-3 text-sm",
+                          !active && "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                        )}
+                      >
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                        >
+                          <Icon data-icon="inline-start" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                      </Button>
+                    );
+                  })}
+                </nav>
+                <Separator
+                  orientation="vertical"
+                  className="hidden md:block h-5"
+                />
+              </>
             )}
 
-            <button
-              type="button"
-              onClick={toggleLocale}
-              aria-label={locale === "ur" ? "Switch language to English" : "زبان اردو میں تبدیل کریں"}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-sm font-semibold text-[var(--ink-primary)] hover:bg-black/5 transition-colors whitespace-nowrap cursor-pointer shrink-0"
-            >
-              <Languages className="h-4 w-4 text-[var(--accent-emerald)] shrink-0" aria-hidden="true" />
-              <span>{t("switchLanguage")}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={toggleLocale}
+                aria-label={
+                  locale === "ur"
+                    ? "Switch language to English"
+                    : "زبان اردو میں تبدیل کریں"
+                }
+                className="h-9 px-2.5 sm:px-3 font-semibold"
+              >
+                <Languages
+                  data-icon="inline-start"
+                  className="text-[var(--accent-emerald)]"
+                  aria-hidden="true"
+                />
+                <span>{t("switchLanguage")}</span>
+              </Button>
 
-            {signedIn && !isAckPage && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="px-2.5 min-h-[40px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--ink-primary)] hover:bg-black/5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Log out
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteDialogOpen(true)}
-                  className="px-2.5 min-h-[40px] rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Delete account
-                </button>
-              </div>
-            )}
+              {!isAckPage &&
+                (signedIn ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={t("account")}
+                        className="h-9 px-2.5 sm:px-3 font-semibold"
+                      >
+                        <User
+                          data-icon="inline-start"
+                          className="text-[var(--accent-emerald)]"
+                          aria-hidden="true"
+                        />
+                        <span className="hidden sm:inline">{t("account")}</span>
+                        <ChevronDown
+                          data-icon="inline-end"
+                          className="text-[var(--ink-muted)]"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>{t("signedIn")}</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem onClick={handleLogout}>
+                          <LogOut aria-hidden="true" />
+                          <span>{t("logOut")}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteDialogOpen(true)}
+                        >
+                          <Trash2 aria-hidden="true" />
+                          <span>{t("deleteAccount")}</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  !isAuthPage && <LoginButton className="h-9 px-3" />
+                ))}
+            </div>
           </div>
         </div>
+
         {headerError && (
           <div
             role="alert"
             aria-live="assertive"
             className="border-t border-[#9e2a2b]/20 bg-[#fffafa] px-4 py-2 text-xs text-[#7c1d1e]"
           >
-            <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+            <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
               <span>{headerError}</span>
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="sm"
                 onClick={() => setHeaderError(null)}
-                className="font-semibold underline underline-offset-2 hover:opacity-80 cursor-pointer shrink-0"
+                className="text-[#7c1d1e] font-semibold"
               >
                 {t("close")}
-              </button>
+              </Button>
             </div>
           </div>
         )}
       </header>
 
-      {/* Mobile Bottom Navigation Bar (360px friendly) */}
+      {/* Mobile & Tablet Bottom Navigation Bar */}
       {!isAckPage && (
         <nav
           aria-label="Mobile navigation"
-          className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-hairline)] bg-white/95 backdrop-blur-md print:hidden"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-md print:hidden"
         >
-          <div className="grid grid-cols-4 h-16">
+          <div className="grid grid-cols-4 h-16 max-w-xl mx-auto">
             {navItems.map((item) => {
               const active = pathname === item.href;
               const Icon = item.icon;
@@ -197,13 +235,26 @@ export function AppHeader() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors",
+                    "relative flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors",
                     active
                       ? "text-[var(--accent-emerald)]"
-                      : "text-[var(--ink-muted)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                   )}
                 >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[var(--accent-emerald)]"
+                    />
+                  )}
+                  <span
+                    className={cn(
+                      "flex items-center justify-center rounded-lg px-3 py-1 transition-colors",
+                      active && "bg-[var(--accent-emerald)]/10"
+                    )}
+                  >
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
                   <span className="truncate max-w-[76px]">{item.label}</span>
                 </Link>
               );
@@ -211,6 +262,7 @@ export function AppHeader() {
           </div>
         </nav>
       )}
+
       <DeleteAccountDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
