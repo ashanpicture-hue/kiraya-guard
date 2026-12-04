@@ -24,6 +24,20 @@ interface Frame {
   timestamp: string;
 }
 
+interface RoomInspectionState {
+  frames: Frame[];
+  narration: string;
+  result: any;
+  caseId: string | null;
+}
+
+const EMPTY_ROOM_STATE: RoomInspectionState = {
+  frames: [],
+  narration: "",
+  result: null,
+  caseId: null,
+};
+
 const ROOM_CHIPS = [
   { id: "Bedroom 1", key: "roomBedroom1" },
   { id: "Bedroom 2", key: "roomBedroom2" },
@@ -46,10 +60,7 @@ export default function InspectPage() {
   const router = useRouter();
   const [room, setRoom] = useState("");
   const [customRoom, setCustomRoom] = useState("");
-  const [frames, setFrames] = useState<Frame[]>([]);
-  const [narration, setNarration] = useState("");
-  const [result, setResult] = useState<any>(null);
-  const [caseId, setCaseId] = useState<string | null>(null);
+  const [roomData, setRoomData] = useState<Record<string, RoomInspectionState>>({});
   const [inspectedRooms, setInspectedRooms] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +68,6 @@ export default function InspectPage() {
     open: false,
     title: "Sign in to continue",
   });
-  const narrationRef = useRef("");
   const resultsRef = useRef<HTMLElement>(null);
   const customRoomInputRef = useRef<HTMLInputElement>(null);
 
@@ -70,6 +80,24 @@ export default function InspectPage() {
   };
 
   const activeRoom = room === "Other" ? customRoom.trim() : room;
+  const currentRoomState = activeRoom ? (roomData[activeRoom] ?? EMPTY_ROOM_STATE) : EMPTY_ROOM_STATE;
+  const frames = currentRoomState.frames;
+  const narration = currentRoomState.narration;
+  const result = currentRoomState.result;
+  const caseId = currentRoomState.caseId;
+
+  const updateCurrentRoom = (updater: (prev: RoomInspectionState) => RoomInspectionState) => {
+    if (!activeRoom) return;
+    setRoomData((prev) => ({
+      ...prev,
+      [activeRoom]: updater(prev[activeRoom] ?? EMPTY_ROOM_STATE),
+    }));
+  };
+
+  const selectRoom = (nextRoom: string) => {
+    setRoom(nextRoom);
+    setError(null);
+  };
   const canSubmit = !loading && !!activeRoom && frames.length > 0;
 
   useEffect(() => {
@@ -85,50 +113,63 @@ export default function InspectPage() {
     : null;
 
   const handleFrame = (dataUrl: string) => {
-    setFrames((prev) => [
+    updateCurrentRoom((prev) => ({
       ...prev,
-      { dataUrl, timestamp: new Date().toISOString() },
-    ]);
+      frames: [...prev.frames, { dataUrl, timestamp: new Date().toISOString() }],
+    }));
   };
 
   const removeFrame = (idx: number) => {
-    setFrames((prev) => prev.filter((_, i) => i !== idx));
+    updateCurrentRoom((prev) => ({
+      ...prev,
+      frames: prev.frames.filter((_, i) => i !== idx),
+    }));
   };
 
   const handleMic = (transcript: string) => {
-    const next = narrationRef.current ? `${narrationRef.current} ${transcript}` : transcript;
-    narrationRef.current = next;
-    setNarration(next);
+    updateCurrentRoom((prev) => ({
+      ...prev,
+      narration: prev.narration ? `${prev.narration} ${transcript}` : transcript,
+    }));
   };
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
+    const submittedRoom = activeRoom;
+    const submittedFrames = frames;
+    const submittedNarration = narration.trim();
     setLoading(true);
     setError(null);
     try {
       const res = await postInspect({
-        room: activeRoom,
-        frames: frames.map((f) => f.dataUrl),
-        narration: narrationRef.current.trim() || undefined,
+        room: submittedRoom,
+        frames: submittedFrames.map((f) => f.dataUrl),
+        narration: submittedNarration || undefined,
       });
       const checker = res.result;
       const payload = checker?.data ?? checker;
       const defectsWithThumbs = (payload?.defects || []).map((d: any) => ({
         ...d,
-        thumbnail: d.thumbnail || resolveFrameThumbnail(d.frame_id, frames),
+        thumbnail: d.thumbnail || resolveFrameThumbnail(d.frame_id, submittedFrames),
       }));
 
-      setCaseId(res.case_id);
-      setResult({ ...payload, defects: defectsWithThumbs });
-      setInspectedRooms((prev) => (prev.includes(activeRoom) ? prev : [...prev, activeRoom]));
+      setRoomData((prev) => ({
+        ...prev,
+        [submittedRoom]: {
+          ...(prev[submittedRoom] ?? EMPTY_ROOM_STATE),
+          result: { ...payload, defects: defectsWithThumbs },
+          caseId: res.case_id,
+        },
+      }));
+      setInspectedRooms((prev) => (prev.includes(submittedRoom) ? prev : [...prev, submittedRoom]));
 
       if (res.case_id) {
-        saveCaseLocally(res.case_id, `${t("inspect")}: ${activeRoom}`, {
+        saveCaseLocally(res.case_id, `${t("inspect")}: ${submittedRoom}`, {
           endpoint: "/inspect",
           move_in_record: {
-            room: activeRoom,
+            room: submittedRoom,
             defects: payload?.defects || [],
-            frames: frames.map((f, idx) => ({
+            frames: submittedFrames.map((f, idx) => ({
               frame_id: `frame_${idx}`,
               timestamp: f.timestamp,
             })),
@@ -150,11 +191,6 @@ export default function InspectPage() {
   const resetForNextRoom = () => {
     setRoom("");
     setCustomRoom("");
-    setFrames([]);
-    setNarration("");
-    narrationRef.current = "";
-    setResult(null);
-    setCaseId(null);
     setError(null);
   };
 
@@ -205,7 +241,7 @@ export default function InspectPage() {
               <button
                 key={chip.id}
                 type="button"
-                onClick={() => setRoom(chip.id)}
+                onClick={() => selectRoom(chip.id)}
                 className={cn(
                   "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer",
                   isDone
@@ -253,7 +289,7 @@ export default function InspectPage() {
                   role="radio"
                   aria-checked={selected}
                   disabled={loading}
-                  onClick={() => setRoom(chip.id)}
+                  onClick={() => selectRoom(chip.id)}
                   className={cn(
                     "px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5",
                     selected
@@ -373,8 +409,8 @@ export default function InspectPage() {
                 value={narration}
                 disabled={loading}
                 onChange={(e) => {
-                  narrationRef.current = e.target.value;
-                  setNarration(e.target.value);
+                  const val = e.target.value;
+                  updateCurrentRoom((prev) => ({ ...prev, narration: val }));
                 }}
                 placeholder={t("voiceNoteHint")}
                 rows={2}

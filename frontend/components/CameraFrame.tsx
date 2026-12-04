@@ -140,7 +140,10 @@ export function CameraFrame({ onFrameCaptured, disabled, className }: CameraFram
         multiple
         disabled={disabled}
         className="sr-only"
-        onChange={(e) => handleGalleryUpload(e.target.files)}
+        onChange={(e) => {
+          handleGalleryUpload(e.target.files);
+          e.target.value = "";
+        }}
       />
 
       {!isCameraOn && (
