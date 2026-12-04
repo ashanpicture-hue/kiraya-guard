@@ -351,5 +351,12 @@
   "account": "Account",
   "signedIn": "Signed in",
   "logOut": "Log out",
-  "deleteAccount": "Delete account"
+  "deleteAccount": "Delete account",
+  "removePhoto": "Remove photo",
+  "photoPreview": "Photo preview",
+  "capturedPhotos": "Captured photos",
+  "submissionPreviewTitle": "Preview of what will be compared",
+  "usingSavedInspection": "Using saved move-in inspection",
+  "moveOutOnlyRecord": "Move-out only (no move-in photos)",
+  "notesLabel": "Notes"
 }

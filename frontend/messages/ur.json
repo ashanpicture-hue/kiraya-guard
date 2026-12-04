@@ -351,5 +351,12 @@
   "account": "اکاؤنٹ",
   "signedIn": "لاگ ان",
   "logOut": "لاگ آؤٹ",
-  "deleteAccount": "اکاؤنٹ حذف کریں"
+  "deleteAccount": "اکاؤنٹ حذف کریں",
+  "removePhoto": "تصویر ہٹائیں",
+  "photoPreview": "تصویر کا پیش نظارہ",
+  "capturedPhotos": "محفوظ شدہ تصاویر",
+  "submissionPreviewTitle": "موازنہ کے لیے پیش نظارہ",
+  "usingSavedInspection": "محفوظ شدہ داخلے کا معائنہ استعمال ہو رہا ہے",
+  "moveOutOnlyRecord": "صرف خالی کرنے کا ریکارڈ",
+  "notesLabel": "نوٹس"
 }

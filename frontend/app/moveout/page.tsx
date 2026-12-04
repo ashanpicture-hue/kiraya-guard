@@ -9,6 +9,7 @@ import { MicButton } from "@/components/MicButton";
 import { CameraFrame } from "@/components/CameraFrame";
 import { JourneyStepper } from "@/components/JourneyStepper";
 import { MoveOutComparison } from "@/components/MoveOutComparison";
+import { FramePreviewGrid } from "@/components/FramePreviewGrid";
 import { AuthPromptDialog } from "@/components/AuthPromptDialog";
 import { CheckCircle2, ArrowRight, FileText } from "@/components/icons";
 import { ErrorState } from "@/components/ErrorState";
@@ -153,6 +154,14 @@ export default function MoveOutPage() {
     },
     [selectedRoom]
   );
+
+  const removeMoveInFrame = useCallback((index: number) => {
+    setMoveInFrames((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const removeMoveOutFrame = useCallback((index: number) => {
+    setMoveOutFrames((prev) => prev.filter((_, i) => i !== index));
+  }, []);
 
   const submitMoveIn = () => {
     setStage("moveout");
@@ -451,19 +460,11 @@ export default function MoveOutPage() {
 
             <CameraFrame onFrameCaptured={handleMoveInFrame} />
 
-            {moveInFrames.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {moveInFrames.map((f, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-[#0f3d2e]"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {f.room} #{idx + 1}
-                  </span>
-                ))}
-              </div>
-            )}
+            <FramePreviewGrid
+              frames={moveInFrames}
+              onRemove={removeMoveInFrame}
+              label={t("moveInRecord")}
+            />
 
             <Button
               onClick={submitMoveIn}
@@ -479,19 +480,11 @@ export default function MoveOutPage() {
           <>
             <CameraFrame onFrameCaptured={handleMoveOutFrame} />
 
-            {moveOutFrames.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {moveOutFrames.map((f, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-[#0f3d2e]"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {f.room} #{idx + 1}
-                  </span>
-                ))}
-              </div>
-            )}
+            <FramePreviewGrid
+              frames={moveOutFrames}
+              onRemove={removeMoveOutFrame}
+              label={t("moveOutRecord")}
+            />
 
             {/* Clear Voice-to-Text Move-out Notes */}
             <div className="space-y-2 pt-1">
@@ -521,6 +514,72 @@ export default function MoveOutPage() {
                 />
               </div>
             </div>
+
+            {moveOutFrames.length > 0 && (
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[#fbf9f5] p-3.5 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                    {t("submissionPreviewTitle")}
+                  </span>
+                  <span className="text-xs font-semibold text-[var(--accent-emerald)]">
+                    {selectedRoom}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-white p-2.5 flex flex-col gap-2">
+                    <div className="font-semibold text-[var(--ink-primary)]">
+                      {t("moveInRecord")}
+                    </div>
+                    {moveInFrames.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {moveInFrames.map((f, idx) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={`${f.timestamp}-${idx}`}
+                            src={f.dataUrl}
+                            alt={`${f.room} #${idx + 1}`}
+                            className="size-12 rounded-md object-cover border border-[var(--border-hairline)]"
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[var(--ink-muted)]">
+                        {hasSavedMoveIn
+                          ? t("usingSavedInspection")
+                          : t("moveOutOnlyRecord")}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-white p-2.5 flex flex-col gap-2">
+                    <div className="font-semibold text-[var(--ink-primary)]">
+                      {t("moveOutRecord")} ({moveOutFrames.length})
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {moveOutFrames.map((f, idx) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          key={`${f.timestamp}-${idx}`}
+                          src={f.dataUrl}
+                          alt={`${f.room} #${idx + 1}`}
+                          className="size-12 rounded-md object-cover border border-[var(--border-hairline)]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {narration.trim() && (
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-2 text-xs text-[var(--ink-muted)]">
+                    <span className="font-semibold text-[var(--ink-primary)]">
+                      {t("notesLabel")}:{" "}
+                    </span>
+                    {narration.trim()}
+                  </div>
+                )}
+              </div>
+            )}
 
             <Button
               onClick={submitMoveOut}
