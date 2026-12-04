@@ -792,7 +792,15 @@ def _stream_pipeline(
             yield _sse_event("error", {"message": str(exc)})
         except Exception as exc:
             logger.exception("[SSE] %s failed: %s", endpoint, exc)
-            detail = exc.detail if isinstance(exc, HTTPException) else "Analysis failed due to an internal error."
+            msg = str(exc)
+            if isinstance(exc, HTTPException):
+                detail = exc.detail
+            elif isinstance(exc, TimeoutError):
+                detail = msg or "AI request timed out. Please try again."
+            elif any(tok in msg.upper() for tok in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "TEMPORARILY UNAVAILABLE")):
+                detail = "AI service is temporarily busy. Please try again in a moment."
+            else:
+                detail = "Analysis failed due to an internal error."
             yield _sse_event("error", {"message": detail})
         finally:
             if acquired:
